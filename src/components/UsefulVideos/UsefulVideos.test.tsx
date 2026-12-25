@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UsefulVideos } from './UsefulVideos'
 
 const VIDEOS = [
-  { name: 'First video', link: 'https://www.youtube.com/watch?v=AAA111' },
-  { name: 'Second video', link: 'https://www.youtube.com/watch?v=BBB222' },
+  // The first link carries a tracking parameter, which the embed URL must not copy.
+  { name: 'First video', link: 'https://open.spotify.com/track/AAA111?si=tracking' },
+  { name: 'Second video', link: 'https://open.spotify.com/track/BBB222' },
 ]
 
 function mockFetch(result: 'ok' | 'network-error' | 'invalid-json') {
@@ -64,11 +65,35 @@ describe('UsefulVideos consent', () => {
     expect(toggle()).toHaveAttribute('aria-checked', 'false')
   })
 
+  it('names Spotify and says what Spotify may receive', async () => {
+    await setup()
+
+    expect(screen.getByText('Allow Focus Forge to load the Spotify content')).toBeInTheDocument()
+    expect(
+      screen.getByText('Spotify may receive your IP address and set cookies when the player loads.'),
+    ).toBeInTheDocument()
+  })
+
+  it('writes nothing to `localStorage` until the user decides', async () => {
+    await setup()
+
+    expect(window.localStorage.getItem('focus-forge-spotify-consent')).toBeNull()
+  })
+
   it('starts on when the consent was stored earlier', async () => {
-    window.localStorage.setItem('focus-forge-youtube-consent', 'true')
+    window.localStorage.setItem('focus-forge-spotify-consent', 'true')
     await setup()
 
     await waitFor(() => expect(toggle()).toHaveAttribute('aria-checked', 'true'))
+  })
+
+  it('does not take over a consent that was given for YouTube', async () => {
+    window.localStorage.setItem('focus-forge-youtube-consent', 'true')
+    await setup()
+
+    expect(toggle()).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(screen.getByRole('button', { name: /First video/ }))
+    expect(document.querySelector('iframe')).toBeNull()
   })
 
   it('stores the consent and removes it again', async () => {
@@ -76,26 +101,26 @@ describe('UsefulVideos consent', () => {
 
     await userEvent.click(toggle())
     expect(toggle()).toHaveAttribute('aria-checked', 'true')
-    expect(window.localStorage.getItem('focus-forge-youtube-consent')).toBe('true')
+    expect(window.localStorage.getItem('focus-forge-spotify-consent')).toBe('true')
 
     await userEvent.click(toggle())
-    expect(window.localStorage.getItem('focus-forge-youtube-consent')).toBe('false')
+    expect(window.localStorage.getItem('focus-forge-spotify-consent')).toBe('false')
   })
 })
 
 describe('UsefulVideos expanding', () => {
-  it('shows a notice instead of the player while YouTube is blocked', async () => {
+  it('shows a notice instead of the player while Spotify is blocked', async () => {
     await setup()
 
     await userEvent.click(screen.getByRole('button', { name: /First video/ }))
 
     expect(
-      screen.getByText('YouTube is blocked. Enable the toggle below to load videos.'),
+      screen.getByText('Spotify is blocked. Enable the toggle below to load the content.'),
     ).toBeInTheDocument()
     expect(document.querySelector('iframe')).toBeNull()
   })
 
-  it('embeds the video once YouTube is allowed', async () => {
+  it('embeds the Spotify player once Spotify is allowed, without the tracking parameter', async () => {
     await setup()
     await userEvent.click(toggle())
 
@@ -103,7 +128,7 @@ describe('UsefulVideos expanding', () => {
 
     expect(screen.getByTitle('First video')).toHaveAttribute(
       'src',
-      'https://www.youtube.com/embed/AAA111',
+      'https://open.spotify.com/embed/track/AAA111',
     )
   })
 

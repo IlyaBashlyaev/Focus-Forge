@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createChromeMock } from './test/chromeMock'
 
-const VIDEOS = [{ name: 'Calm video', link: 'https://www.youtube.com/watch?v=ZZZ999' }]
+const VIDEOS = [{ name: 'Calm video', link: 'https://open.spotify.com/track/ZZZ999' }]
 
 /** `Nav` reads the environment when it is imported, so import a fresh `App` per mode. */
 async function renderApp(inExtension: boolean) {

@@ -43,7 +43,7 @@ test.describe('Popup shell and navigation', () => {
     await expect(page.getByPlaceholder('e.g. Doomscrolling')).toBeVisible()
 
     await page.getByRole('tab', { name: 'Tools' }).click()
-    await expect(page.getByText('Allow Focus Forge to load the YouTube videos')).toBeVisible()
+    await expect(page.getByText('Allow Focus Forge to load the Spotify content')).toBeVisible()
   })
 
   test('toggles the dark theme and remembers it', async ({ openApp }) => {

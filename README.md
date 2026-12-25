@@ -29,7 +29,7 @@ As an Internet user who is bored right now, I feel the pull to watch social medi
 - **Focus Timer:** a circular, clockwise progress ring (styled after TickTick) with a digital clock face in the center. Set the focus duration in minutes and seconds, pick the addiction you're resisting from a dropdown, and start, pause, or reset the countdown.
 - **Addictions:** a simple list of the things you're trying to resist (social media, video games, YouTube, etc.), stored in your browser's local storage. Add new entries at any time; they immediately become available in the Focus Timer dropdown.
 - **Pause Websites (Chrome extension only):** a list of websites that Focus Forge pauses. Opening one of them first shows a friction page with a circular countdown, so you decide on purpose whether to go on. See [Pause Websites](#pause-websites-chrome-extension-only) below.
-- **Useful Videos:** a curated list of Non-Sleep Deep Rest (NSDR) videos parsed from `json/videos.json`. Clicking an item expands an accordion with an embedded YouTube player so you can start a genuinely restorative break instead of a doom-scroll.
+- **Useful Videos:** a curated list of Non-Sleep Deep Rest (NSDR) sessions parsed from `json/videos.json`. Clicking an item expands an accordion with an embedded Spotify player so you can start a genuinely restorative break instead of a doom-scroll. The player is only loaded after you switch on the consent toggle, which is off by default (see "Privacy" below).
 - **Light / dark theme:** a toggle in the header switches between light and dark mode; the choice is persisted in local storage and respected on reload.
 - **Single-page layout:** all sections live on one page and are switched via a two-layered nav bar (groups "Focus" and "Tools", then the pages inside the group), with no routing library involved.
 
@@ -64,6 +64,14 @@ The paused websites, the settings and the counters are stored in `chrome.storage
 ### Limits
 
 Pause Websites is a nudge, not a lock. You can switch it off, or disable the extension, at any time. Incognito windows are not covered unless you allow the extension there. After you rebuild the project, reload the extension in `chrome://extensions`, otherwise Chrome keeps the old version and the page may be missing. The full design is described in [`docs/concept/friction-page-concept.md`](docs/concept/friction-page-concept.md).
+
+---
+
+## Privacy
+
+Focus Forge has no backend and sends nothing about you anywhere. Everything it stores stays in your browser (`localStorage`, and `chrome.storage` in the extension).
+
+The only third party is Spotify, for the player in "Useful Videos". Nothing is requested from Spotify until you switch on the toggle "Allow Focus Forge to load the Spotify content", and the toggle is off by default, so the consent is given by an active choice (GDPR Art. 6(1)(a) and 7). Switching it off closes the player again. Once it is on, Spotify may receive your IP address and set cookies when a player loads. The choice is stored only on your device, under the key `focus-forge-spotify-consent`. A consent that earlier versions stored for YouTube is not carried over.
 
 ---
 

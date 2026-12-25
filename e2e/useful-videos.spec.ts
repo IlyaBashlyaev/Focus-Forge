@@ -9,9 +9,24 @@ async function openVideos(page: Page) {
 test.describe('Useful Videos', () => {
   test.beforeEach(async ({ context }) => {
     // The embedded player is replaced by a stub, so the test needs no network.
-    await context.route('https://www.youtube.com/embed/**', (route) =>
+    await context.route('https://open.spotify.com/embed/**', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<h1>Player stub</h1>' }),
     )
+  })
+
+  test('does not contact Spotify before the user allows it', async ({ context, openApp }) => {
+    const requests: string[] = []
+    context.on('request', (request) => {
+      if (request.url().includes('spotify')) requests.push(request.url())
+    })
+    const page = await openApp()
+    await openVideos(page)
+
+    await page.getByRole('button', { name: /10 min\./ }).click()
+    await expect(page.getByText(/Spotify is blocked/)).toBeVisible()
+
+    expect(requests).toEqual([])
+    await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
   })
 
   test('lists the videos of `json/videos.json`', async ({ openApp }) => {
@@ -24,14 +39,14 @@ test.describe('Useful Videos', () => {
     await expect(page.getByRole('button', { name: /30 min\. Non-Sleep Deep Rest/ })).toBeVisible()
   })
 
-  test('blocks YouTube until the user allows it', async ({ openApp }) => {
+  test('blocks Spotify until the user allows it', async ({ openApp }) => {
     const page = await openApp()
     await openVideos(page)
 
     await page.getByRole('button', { name: /10 min\./ }).click()
 
     await expect(
-      page.getByText('YouTube is blocked. Enable the toggle below to load videos.'),
+      page.getByText('Spotify is blocked. Enable the toggle below to load the content.'),
     ).toBeVisible()
     await expect(page.locator('iframe')).toHaveCount(0)
   })
@@ -44,7 +59,10 @@ test.describe('Useful Videos', () => {
     await page.getByRole('button', { name: /10 min\./ }).click()
 
     const frame = page.locator('iframe')
-    await expect(frame).toHaveAttribute('src', 'https://www.youtube.com/embed/KHIbgSN2qAU')
+    await expect(frame).toHaveAttribute(
+      'src',
+      'https://open.spotify.com/embed/track/1ZUjVHrZWEg5a9j89QL5aE',
+    )
     await expect(page.frameLocator('iframe').getByRole('heading', { name: 'Player stub' })).toBeVisible()
   })
 
@@ -57,7 +75,7 @@ test.describe('Useful Videos', () => {
     await page.getByRole('button', { name: /20 min\./ }).click()
 
     await expect(page.locator('iframe')).toHaveCount(1)
-    await expect(page.locator('iframe')).toHaveAttribute('src', /hEypv90GzDE/)
+    await expect(page.locator('iframe')).toHaveAttribute('src', /4jomG2TtGLGcbUxwjpS6q4/)
 
     await page.getByRole('button', { name: /20 min\./ }).click()
     await expect(page.locator('iframe')).toHaveCount(0)
