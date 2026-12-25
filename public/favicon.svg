@@ -1,10 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <!-- Background with border radius -->
   <rect width="512" height="512" rx="112" fill="#155dfc" />
-  
-  <!-- Text Group using Inter/Sans-Serif typography styled for balance -->
-  <g fill="#ffffff" font-family="Inter, system-ui, -apple-system, sans-serif" text-anchor="middle" font-weight="800">
-    <text x="256" y="225" font-size="160" letter-spacing="-0.02em">Focus</text>
-    <text x="256" y="355" font-size="160" letter-spacing="-0.02em">Forge</text>
+
+  <!-- Clock face -->
+  <circle cx="256" cy="256" r="188" fill="#ffffff" />
+
+  <!-- Hour marks at 3, 6 and 9 -->
+  <g stroke="#155dfc" stroke-width="14" stroke-linecap="round" opacity="0.35">
+    <line x1="420" y1="256" x2="400" y2="256" />
+    <line x1="256" y1="420" x2="256" y2="400" />
+    <line x1="92" y1="256" x2="112" y2="256" />
   </g>
+
+  <!-- Hands: minute arrow points to the top (0), hour arrow to the bottom-right (4) -->
+  <g stroke="#155dfc" stroke-linecap="round" fill="none">
+    <line x1="256" y1="256" x2="256" y2="104" stroke-width="24" />
+    <line x1="256" y1="256" x2="338" y2="303" stroke-width="30" />
+  </g>
+
+  <!-- Center pin -->
+  <circle cx="256" cy="256" r="20" fill="#155dfc" />
+  <circle cx="256" cy="256" r="8" fill="#ffffff" />
 </svg>

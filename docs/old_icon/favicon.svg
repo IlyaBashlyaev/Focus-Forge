@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- Background with border radius -->
+  <rect width="512" height="512" rx="112" fill="#155dfc" />
+  
+  <!-- Text Group using Inter/Sans-Serif typography styled for balance -->
+  <g fill="#ffffff" font-family="Inter, system-ui, -apple-system, sans-serif" text-anchor="middle" font-weight="800">
+    <text x="256" y="225" font-size="160" letter-spacing="-0.02em">Focus</text>
+    <text x="256" y="355" font-size="160" letter-spacing="-0.02em">Forge</text>
+  </g>
+</svg>
