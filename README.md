@@ -28,10 +28,42 @@ As an Internet user who is bored right now, I feel the pull to watch social medi
 
 - **Focus Timer:** a circular, clockwise progress ring (styled after TickTick) with a digital clock face in the center. Set the focus duration in minutes and seconds, pick the addiction you're resisting from a dropdown, and start, pause, or reset the countdown.
 - **Addictions:** a simple list of the things you're trying to resist (social media, video games, YouTube, etc.), stored in your browser's local storage. Add new entries at any time; they immediately become available in the Focus Timer dropdown.
+- **Pause Websites (Chrome extension only):** a list of websites that Focus Forge pauses. Opening one of them first shows a friction page with a circular countdown, so you decide on purpose whether to go on. See [Pause Websites](#pause-websites-chrome-extension-only) below.
 - **Useful Videos:** a curated list of Non-Sleep Deep Rest (NSDR) videos parsed from `json/videos.json`. Clicking an item expands an accordion with an embedded YouTube player so you can start a genuinely restorative break instead of a doom-scroll.
 - **Light / dark theme:** a toggle in the header switches between light and dark mode; the choice is persisted in local storage and respected on reload.
-- **Pause Websites (extension only):** a list of websites that Focus Forge pauses. Opening a listed website (or any of its subdomains) shows a friction page first: a circular countdown, the addiction the site feeds, and two actions, "Go back" or "Continue for N minutes" once the countdown ends. The wait time, the bypass duration and a master switch are configurable. This page exists only in the Chrome extension, because it needs `chrome.storage` and a background service worker.
 - **Single-page layout:** all sections live on one page and are switched via a two-layered nav bar (groups "Focus" and "Tools", then the pages inside the group), with no routing library involved.
+
+---
+
+## Pause Websites (Chrome extension only)
+
+The page "Pause Websites" is the part of Focus Forge that meets the urge at the moment it happens: before a distracting website opens, Focus Forge asks you to wait. It is listed in the group "Tools" of the navigation, before "Useful Videos", and only appears when the app runs as the Chrome extension. In a normal browser tab (for example with `npm run dev`) it is hidden, because it needs `chrome.storage` and the background service worker, which exist only in an installed extension.
+
+### How to use it
+
+1. Open the extension popup, choose **Tools**, then **Pause Websites**.
+2. Type a website, for example `youtube.com`, or click **Add current site**. A scheme, `www.`, port, path and query are removed, so `https://www.YouTube.com/watch?v=1` becomes `youtube.com`. The entry also covers all subdomains, such as `m.youtube.com`.
+3. Optionally choose the addiction the website feeds (the list comes from the page "Addictions"). You can change it later in the list.
+4. Open the website. Instead of the page you see the friction page: the hostname, the linked addiction, and a circular countdown. **Go back** is always available. **Continue for N minutes** unlocks when the countdown ends.
+5. After you continue, the website and its subdomains open without a pause for the chosen time. When the time is over, or when you restart the browser, the pause comes back.
+
+### Settings
+
+| Setting | Options | Default |
+|---|---|---|
+| Pause is on | on / off | on |
+| Wait before continuing | 5, 10, 20, 30 seconds | 5 seconds |
+| Site stays open for | 1, 5, 10, 20, 30 minutes | 10 minutes |
+
+Every change is saved immediately. The page also shows, for each website, how often the friction page appeared today and in total, and how many times you went back instead of continuing.
+
+### Where the data is stored
+
+The paused websites, the settings and the counters are stored in `chrome.storage.local`, which belongs to your Chrome profile. It is not synced between devices and is removed when you uninstall the extension. The active "continue" periods are kept in `chrome.storage.session` and disappear when the browser closes. The addresses you open are only compared with your list on your device; they are never stored or sent anywhere, and the statistics contain hostnames and counts only.
+
+### Limits
+
+Pause Websites is a nudge, not a lock. You can switch it off, or disable the extension, at any time. Incognito windows are not covered unless you allow the extension there. After you rebuild the project, reload the extension in `chrome://extensions`, otherwise Chrome keeps the old version and the page may be missing. The full design is described in [`docs/concept/friction-page-concept.md`](docs/concept/friction-page-concept.md).
 
 ---
 
@@ -50,29 +82,50 @@ As an Internet user who is bored right now, I feel the pull to watch social medi
 ```
 src/
   components/
-    FocusTimer/          # circular progress ring + timer controls
-    Addictions/          # addictions list + add form
-    UsefulVideos/        # useful videos accordion
-    PauseWebsites/       # paused websites list, add form and settings (extension only)
-    Nav.tsx              # two-layered section switcher
-    ThemeToggle.tsx      # light/dark switch
-  friction/              # friction page (friction.html) shown before a paused website
+    FocusTimer/
+      FocusTimer.tsx       # timer controls, duration and addiction inputs
+      CircularProgress.tsx # circular progress ring (also used by the friction page)
+    Addictions/            # addictions list + add form
+    PauseWebsites/         # paused websites page (extension only)
+      PauseWebsites.tsx    # page: add form, list, settings, counters
+      AddSiteForm.tsx      # hostname input, addiction select, "Add current site"
+      SiteRow.tsx          # one list row with statistics, addiction select, remove
+      PauseSettingsCard.tsx # master switch, wait time, bypass duration
+    UsefulVideos/          # useful videos accordion
+    Nav.tsx                # two-layered section switcher (groups + pages)
+    ThemeToggle.tsx        # light/dark switch
+  friction/
+    FrictionPage.tsx       # friction page with the countdown and the two actions
+    main.tsx               # entry that mounts the friction page
   hooks/
-    useLocalStorage.ts   # generic localStorage-backed state
-    useChromeStorage.ts  # chrome.storage.local-backed state (extension only)
-    useTheme.ts          # persisted theme + <html class="dark"> toggling
-    useAddictions.ts     # persisted addictions list with add/remove
-    usePauseSites.ts     # paused websites list with add/change/remove
-  lib/                   # hostname matching, storage helpers, extension detection
-  types/                 # shared TypeScript types
-  background.ts          # service worker that redirects paused websites to the friction page
+    useLocalStorage.ts     # generic localStorage-backed state
+    useChromeStorage.ts    # chrome.storage.local-backed state (extension only)
+    useTheme.ts            # persisted theme + <html class="dark"> toggling
+    useAddictions.ts       # persisted addictions list with add/remove
+    usePauseSites.ts       # paused websites list with add/change/remove
+  lib/
+    env.ts                 # isExtension(): detects the extension context
+    host.ts                # hostname normalising and matching, local date key
+    pauseStorage.ts        # storage keys, defaults, option ranges, storage helpers
+    time.ts                # formatTime() for the clock faces
+  types/                   # shared TypeScript types
+  background.ts            # service worker: redirects paused websites to the friction page
   App.tsx
-  main.tsx
-friction.html            # entry of the friction page
-json/
-  videos.json            # source list of NSDR videos (also served from public/json)
-public/
-  json/videos.json       # copy served statically and fetched by the app at runtime
+  main.tsx                 # entry of the popup app
+  index.css                # Tailwind import, theme tokens, Inter font
+public/                    # copied to dist/ as is
+  manifest.json            # extension manifest (permissions, service worker, popup)
+  popup.html               # fixed-size popup that embeds index.html
+  favicon.svg
+  icons/                   # extension icons (16, 32, 48, 128 px)
+  sounds/timer_finish.wav  # sound played when a timer ends
+  json/videos.json         # NSDR video list, fetched by the app at runtime
+docs/
+  concept/                 # concept documents for features
+  Coding-Standards.md      # rules for working on this project
+index.html                 # entry page of the popup app
+friction.html              # entry page of the friction page
+vite.config.ts             # build entries: index.html, friction.html, src/background.ts
 ```
 
 ---
