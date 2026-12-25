@@ -1,0 +1,68 @@
+import { expect, test } from './fixtures.ts'
+
+test.describe('Popup shell and navigation', () => {
+  test('`popup.html` shows the app in a 450x600 frame', async ({ context, extensionUrl }) => {
+    const page = await context.newPage()
+    await page.goto(extensionUrl('popup.html'))
+
+    const frame = page.frameLocator('iframe')
+
+    await expect(frame.getByRole('heading', { name: 'Focus Forge' })).toBeVisible()
+    const box = await page.locator('iframe').boundingBox()
+    expect(box?.width).toBe(450)
+    expect(box?.height).toBe(600)
+  })
+
+  test('has two layers: groups on top, pages below', async ({ openApp }) => {
+    const page = await openApp()
+
+    await expect(page.getByRole('tablist', { name: 'Groups' }).getByRole('tab')).toHaveText([
+      'Focus',
+      'Tools',
+    ])
+    await expect(page.getByRole('tablist', { name: 'Focus' }).getByRole('tab')).toHaveText([
+      'Focus Timer',
+      'Addictions',
+    ])
+
+    await page.getByRole('tab', { name: 'Tools' }).click()
+
+    await expect(page.getByRole('tablist', { name: 'Tools' }).getByRole('tab')).toHaveText([
+      'Pause Websites',
+      'Useful Videos',
+    ])
+  })
+
+  test('remembers the last page of a group', async ({ openApp }) => {
+    const page = await openApp()
+
+    await page.getByRole('tab', { name: 'Addictions' }).click()
+    await page.getByRole('tab', { name: 'Tools' }).click()
+    await page.getByRole('tab', { name: 'Useful Videos' }).click()
+    await page.getByRole('tab', { name: 'Focus', exact: true }).click()
+    await expect(page.getByPlaceholder('e.g. Doomscrolling')).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Tools' }).click()
+    await expect(page.getByText('Allow Focus Forge to load the YouTube videos')).toBeVisible()
+  })
+
+  test('toggles the dark theme and remembers it', async ({ openApp }) => {
+    const page = await openApp()
+    const html = page.locator('html')
+    const before = await html.evaluate((element) => element.classList.contains('dark'))
+
+    await page.getByRole('button', { name: 'Toggle color theme' }).click()
+    await expect(html).toHaveClass(before ? /^(?!.*\bdark\b).*$/ : /\bdark\b/)
+
+    await page.reload()
+    await expect(html).toHaveClass(before ? /^(?!.*\bdark\b).*$/ : /\bdark\b/)
+  })
+
+  test('uses the Inter font', async ({ openApp }) => {
+    const page = await openApp()
+
+    const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily)
+
+    expect(family).toContain('Inter Variable')
+  })
+})

@@ -74,6 +74,8 @@ Pause Websites is a nudge, not a lock. You can switch it off, or disable the ext
 - [Tailwind CSS](https://tailwindcss.com/) (v4, via `@tailwindcss/vite`) for styling, with blue as the primary accent color
 - Browser `localStorage` for persisting the theme and the addictions list, and `chrome.storage` (extension only) for the paused websites - no backend is required
 - [Inter](https://rsms.me/inter/) as the default font, self-hosted via `@fontsource-variable/inter`
+- [Vitest](https://vitest.dev/) with [jsdom](https://github.com/jsdom/jsdom) and [Testing Library](https://testing-library.com/) for unit, component and integration tests
+- [Playwright](https://playwright.dev/) for end-to-end tests that run the built extension in Chromium
 
 ---
 
@@ -84,34 +86,67 @@ src/
   components/
     FocusTimer/
       FocusTimer.tsx       # timer controls, duration and addiction inputs
+      FocusTimer.test.tsx
       CircularProgress.tsx # circular progress ring (also used by the friction page)
+      CircularProgress.test.tsx
     Addictions/            # addictions list + add form
+      Addictions.tsx
+      Addictions.test.tsx
     PauseWebsites/         # paused websites page (extension only)
       PauseWebsites.tsx    # page: add form, list, settings, counters
+      PauseWebsites.test.tsx
       AddSiteForm.tsx      # hostname input, addiction select, "Add current site"
+      AddSiteForm.test.tsx
       SiteRow.tsx          # one list row with statistics, addiction select, remove
+      SiteRow.test.tsx
       PauseSettingsCard.tsx # master switch, wait time, bypass duration
+      PauseSettingsCard.test.tsx
     UsefulVideos/          # useful videos accordion
+      UsefulVideos.tsx
+      UsefulVideos.test.tsx
     Nav.tsx                # two-layered section switcher (groups + pages)
+    Nav.test.tsx
     ThemeToggle.tsx        # light/dark switch
+    ThemeToggle.test.tsx
   friction/
     FrictionPage.tsx       # friction page with the countdown and the two actions
+    FrictionPage.test.tsx
     main.tsx               # entry that mounts the friction page
+    main.test.tsx
   hooks/
     useLocalStorage.ts     # generic localStorage-backed state
+    useLocalStorage.test.ts
     useChromeStorage.ts    # chrome.storage.local-backed state (extension only)
+    useChromeStorage.test.ts
     useTheme.ts            # persisted theme + <html class="dark"> toggling
+    useTheme.test.ts
     useAddictions.ts       # persisted addictions list with add/remove
+    useAddictions.test.ts
     usePauseSites.ts       # paused websites list with add/change/remove
+    usePauseSites.test.ts
+  integration/
+    pauseFlow.test.tsx     # settings page + service worker + friction page together
   lib/
     env.ts                 # isExtension(): detects the extension context
+    env.test.ts
     host.ts                # hostname normalising and matching, local date key
+    host.test.ts
     pauseStorage.ts        # storage keys, defaults, option ranges, storage helpers
+    pauseStorage.test.ts
     time.ts                # formatTime() for the clock faces
-  types/                   # shared TypeScript types
+    time.test.ts
+  test/
+    setup.ts               # Vitest setup: jest-dom, jsdom gaps, cleanup after each test
+    chromeMock.ts          # in-memory fake of the `chrome` global for the tests
+  types/
+    index.ts               # shared TypeScript types
+    index.test.ts          # type-level checks
   background.ts            # service worker: redirects paused websites to the friction page
+  background.test.ts
   App.tsx
+  App.test.tsx
   main.tsx                 # entry of the popup app
+  main.test.tsx
   index.css                # Tailwind import, theme tokens, Inter font
 public/                    # copied to dist/ as is
   manifest.json            # extension manifest (permissions, service worker, popup)
@@ -123,9 +158,17 @@ public/                    # copied to dist/ as is
 docs/
   concept/                 # concept documents for features
   Coding-Standards.md      # rules for working on this project
+e2e/                       # Playwright end-to-end tests of the built extension
+  fixtures.ts              # launches Chromium with `dist/` loaded, stubs websites
+  focus-timer.spec.ts
+  addictions.spec.ts
+  pause-websites.spec.ts   # list, settings and the friction page
+  useful-videos.spec.ts
+  navigation.spec.ts       # popup shell, two-layered nav, theme, font
 index.html                 # entry page of the popup app
 friction.html              # entry page of the friction page
-vite.config.ts             # build entries: index.html, friction.html, src/background.ts
+vite.config.ts             # build entries: index.html, friction.html, src/background.ts; Vitest settings
+playwright.config.ts       # Playwright settings (test folder `e2e/`)
 ```
 
 ---
@@ -152,6 +195,42 @@ Vite will print a local URL (typically `http://localhost:5173`). Open it in your
 - `npm run build`: type-check the project and produce a production build in `dist/`
 - `npm run preview`: serve the production build locally
 - `npm run lint`: run ESLint over the project
+- `npm test`: run all Vitest tests once (unit, component, integration)
+- `npm run test:watch`: run Vitest in watch mode
+- `npm run test:coverage`: run the Vitest tests and print a coverage report
+- `npm run test:e2e`: build the extension and run the Playwright tests against it (see "Testing")
+
+---
+
+## Testing
+
+Focus Forge has three kinds of tests.
+
+**Unit and component tests** (`*.test.ts` and `*.test.tsx` next to the file they cover) run with Vitest in a simulated browser (jsdom). Every TypeScript file in `src/` has a test file. `src/test/chromeMock.ts` replaces the `chrome` global with an in-memory fake, so code that uses `chrome.storage`, `chrome.tabs` or `chrome.webNavigation` can run without Chrome. `types/index.ts` contains only types, so its test checks them at type level.
+
+**Integration and system tests** (`src/integration/pauseFlow.test.tsx`) connect the settings page, the real service worker (`background.ts`) and the friction page through one shared fake `chrome`: a website is added to the list, the navigation is redirected, the wait runs, "Continue" unlocks the website, and the unlock expires.
+
+**End-to-end tests** (`e2e/`) run with Playwright. They start Chromium with the built extension from `dist/` and cover each page (Focus Timer, Addictions, Pause Websites, Useful Videos), the navigation, and the real redirect to the friction page. Websites such as `blocked.test` are answered by Playwright, so no network is needed. Before the first run, download the browser once:
+
+```bash
+npx playwright install chromium
+```
+
+Then run `npm run test:e2e`. It builds the project first, because the tests load `dist/`. Not covered: the Chrome Web Store installation, the toolbar popup window itself (the tests open `index.html` and `popup.html` in normal tabs), and the finish sound, because headless Chromium does not play audio.
+
+**Commands.** `npm test` runs `vitest run`, so `npx vitest run` does the same: all Vitest tests once, without the E2E tests. Useful variants:
+
+```bash
+npx vitest run src/lib/host.test.ts   # one test file
+npx vitest run -t "clamps"            # only tests whose name contains "clamps"
+npx vitest                            # watch mode: reruns the affected tests on every save
+npm run test:coverage                 # coverage report (the HTML version is written to coverage/)
+npx playwright test e2e/pause-websites.spec.ts   # one E2E file, needs a current dist/ (run npm run build first)
+npx playwright test --repeat-each 5   # run every E2E test five times to find unstable ones
+npx playwright show-report            # open the HTML report of the last E2E run
+```
+
+Before you commit, run `npm run build`, `npm run lint` and `npm test`. `npm run build` also type-checks the test files.
 
 ---
 
