@@ -7,11 +7,12 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
+.ai
+*.local
+data
 dist
 dist-ssr
-*.local
-.ai/
+node_modules
 
 # Editor directories and files
 .vscode/*
