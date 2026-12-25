@@ -206,6 +206,44 @@ describe('FrictionPage countdown', () => {
   })
 })
 
+describe('FrictionPage ring', () => {
+  /** Share of the ring that the line is heading for, read from the SVG. */
+  function ringTarget() {
+    const [, bar] = Array.from(document.querySelectorAll('circle'))
+    const circumference = 2 * Math.PI * Number(bar.getAttribute('r'))
+    return 1 - Number(bar.getAttribute('stroke-dashoffset')) / circumference
+  }
+
+  it('starts moving at once, toward the first second', async () => {
+    await setup()
+
+    expect(screen.getByText('00:05')).toBeInTheDocument()
+    expect(ringTarget()).toBeCloseTo(1 / 5)
+  })
+
+  it('always heads for the second that the digits will show next', async () => {
+    await setup()
+
+    tick(2000)
+
+    expect(screen.getByText('00:03')).toBeInTheDocument()
+    expect(ringTarget()).toBeCloseTo(3 / 5)
+  })
+
+  it('is full when the digits reach 00:00 and "Continue" unlocks', async () => {
+    await setup()
+
+    tick(4000)
+    expect(ringTarget()).toBeCloseTo(1)
+    expect(proceed()).toBeDisabled()
+
+    tick(1000)
+    expect(screen.getByText('00:00')).toBeInTheDocument()
+    expect(proceed()).toBeEnabled()
+    expect(ringTarget()).toBeCloseTo(1)
+  })
+})
+
 describe('FrictionPage "Go back"', () => {
   function historyLength(length: number) {
     Object.defineProperty(window.history, 'length', { value: length, configurable: true })

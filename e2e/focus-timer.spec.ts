@@ -1,4 +1,42 @@
-import { expect, test } from './fixtures.ts'
+import { expect, ringFraction, test } from './fixtures.ts'
+
+test.describe('Focus Timer ring', () => {
+  // These tests run in real time: a transition does not follow the fake clock of Playwright.
+
+  test('starts moving at once and closes the circle when the time is up', async ({ openApp }) => {
+    const page = await openApp()
+    await page.getByLabel('Focus time (min)').fill('0')
+    await page.getByLabel('Focus time (sec)').fill('4')
+    expect(await ringFraction(page)).toBeCloseTo(0, 2)
+
+    await page.getByRole('button', { name: 'Start' }).click()
+    await page.waitForTimeout(500)
+
+    // After half a second a quarter of the first second is gone, so the line is at
+    // about 0.5 / 4 = 0.125. A line that waits for the first tick would still be at 0.
+    const early = await ringFraction(page)
+    expect(early).toBeGreaterThan(0.05)
+    expect(early).toBeLessThan(0.3)
+
+    // The moment the digits show 00:00 (and the sound plays), the circle is closed.
+    await expect(page.getByText('Loop broken. Well done.')).toBeVisible()
+    expect(await ringFraction(page)).toBeGreaterThan(0.97)
+  })
+
+  test('keeps the line in step with the digits', async ({ openApp }) => {
+    const page = await openApp()
+    await page.getByLabel('Focus time (min)').fill('0')
+    await page.getByLabel('Focus time (sec)').fill('10')
+    await page.getByRole('button', { name: 'Start' }).click()
+
+    await expect(page.getByText('00:07')).toBeVisible()
+
+    // 3 s have passed, so the line is at 0.3 and moving toward 0.4.
+    const fraction = await ringFraction(page)
+    expect(fraction).toBeGreaterThan(0.28)
+    expect(fraction).toBeLessThan(0.45)
+  })
+})
 
 test.describe('Focus Timer', () => {
   test('shows one minute and the first addiction on start', async ({ openApp }) => {

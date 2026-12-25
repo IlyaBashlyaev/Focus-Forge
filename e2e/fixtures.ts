@@ -77,4 +77,16 @@ export async function stubWebsites(context: BrowserContext) {
   })
 }
 
+/**
+ * How much of the circle the line covers right now, from 0 to 1. It reads the animated
+ * value, so a line that is still on its way shows a value between the two ends.
+ */
+export function ringFraction(page: Page) {
+  return page.evaluate(() => {
+    const [, bar] = Array.from(document.querySelectorAll('circle'))
+    const circumference = 2 * Math.PI * Number(bar.getAttribute('r'))
+    return 1 - parseFloat(getComputedStyle(bar).strokeDashoffset) / circumference
+  })
+}
+
 export { expect }

@@ -129,6 +129,8 @@ function Countdown({ waitSeconds, bypassMinutes, visit }: CountdownProps) {
   const remaining = Math.max(0, Math.ceil((startedAt + waitSeconds * 1000 - now) / 1000))
   const done = remaining === 0
   const progress = (waitSeconds - remaining) / waitSeconds
+  // While waiting, the ring already moves toward the next second (see `CircularProgress`).
+  const nextProgress = done ? undefined : (waitSeconds - remaining + 1) / waitSeconds
 
   useEffect(() => {
     if (done) return
@@ -177,7 +179,7 @@ function Countdown({ waitSeconds, bypassMinutes, visit }: CountdownProps) {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-8">
-      <CircularProgress progress={progress} size={240}>
+      <CircularProgress progress={progress} nextProgress={nextProgress} size={240}>
         <span className="font-mono text-5xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
           {formatTime(remaining)}
         </span>

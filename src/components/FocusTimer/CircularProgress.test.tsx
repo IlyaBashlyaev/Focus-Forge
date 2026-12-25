@@ -67,3 +67,41 @@ describe('CircularProgress', () => {
     expect(Number(circles(above.container).bar.getAttribute('stroke-dashoffset'))).toBeCloseTo(0)
   })
 })
+
+describe('CircularProgress while a countdown runs', () => {
+  const circumference = 2 * Math.PI * ((280 - 14) / 2)
+  const offsetOf = (container: HTMLElement) =>
+    Number(circles(container).bar.getAttribute('stroke-dashoffset'))
+
+  it('aims at `nextProgress` instead of `progress`', () => {
+    const { container } = render(<CircularProgress progress={0.2} nextProgress={0.3} />)
+
+    expect(offsetOf(container)).toBeCloseTo(circumference * 0.7)
+  })
+
+  it('moves at constant speed for one second', () => {
+    const { container } = render(<CircularProgress progress={0.2} nextProgress={0.3} />)
+
+    expect(circles(container).bar).toHaveClass('duration-1000', 'ease-linear')
+  })
+
+  it('moves quickly when nothing runs', () => {
+    const { container } = render(<CircularProgress progress={0.2} />)
+
+    expect(circles(container).bar).toHaveClass('duration-300')
+    expect(circles(container).bar).not.toHaveClass('duration-1000')
+  })
+
+  it('clamps `nextProgress` to the full circle', () => {
+    const { container } = render(<CircularProgress progress={0.9} nextProgress={1.4} />)
+
+    expect(offsetOf(container)).toBeCloseTo(0)
+  })
+
+  it('treats a `nextProgress` of 0 as running, not as missing', () => {
+    const { container } = render(<CircularProgress progress={0.5} nextProgress={0} />)
+
+    expect(offsetOf(container)).toBeCloseTo(circumference)
+    expect(circles(container).bar).toHaveClass('duration-1000')
+  })
+})

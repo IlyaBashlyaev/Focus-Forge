@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, stubWebsites, test } from './fixtures.ts'
+import { expect, ringFraction, stubWebsites, test } from './fixtures.ts'
 
 const FRICTION_URL = /friction\.html/
 
@@ -293,6 +293,26 @@ test.describe('Pause Websites friction page', () => {
     const tab = await openTab(context, 'https://blocked.test/free')
 
     await expect(tab.locator('#site')).toHaveText('Reached blocked.test/free')
+  })
+
+  test('moves the ring in step with the countdown', async ({ context, extensionUrl }) => {
+    // Real time: a transition does not follow the fake clock of Playwright.
+    const tab = await context.newPage()
+    await tab.goto(
+      extensionUrl(`friction.html?host=blocked.test&url=${encodeURIComponent('https://blocked.test/')}`),
+    )
+    await expect(tab.getByText('00:05')).toBeVisible()
+    await tab.waitForTimeout(500)
+
+    // After half a second the line is at about 0.5 / 5 = 0.1. A line that waits for the
+    // first tick would still be at 0.
+    const early = await ringFraction(tab)
+    expect(early).toBeGreaterThan(0.04)
+    expect(early).toBeLessThan(0.25)
+
+    // The moment "Continue" unlocks (and the sound plays), the circle is closed.
+    await expect(tab.getByRole('button', { name: /Continue for/ })).toBeEnabled({ timeout: 10_000 })
+    expect(await ringFraction(tab)).toBeGreaterThan(0.97)
   })
 
   test('shows an explanation when it is opened without a website', async ({

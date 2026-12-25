@@ -181,6 +181,78 @@ describe('FocusTimer running', () => {
   })
 })
 
+describe('FocusTimer ring', () => {
+  /** Share of the ring that the line is heading for, read from the SVG. */
+  function ringTarget(container: HTMLElement) {
+    const [, bar] = Array.from(container.querySelectorAll('circle'))
+    const circumference = 2 * Math.PI * Number(bar.getAttribute('r'))
+    return 1 - Number(bar.getAttribute('stroke-dashoffset')) / circumference
+  }
+
+  it('stands still while nothing runs', () => {
+    const { container } = setup()
+
+    expect(ringTarget(container)).toBeCloseTo(0)
+    expect(container.querySelector('circle:last-of-type')).toHaveClass('duration-300')
+  })
+
+  it('starts moving the moment "Start" is pressed, toward the first second', async () => {
+    const { user, container } = setup()
+    setTime(0, 10)
+
+    await user.click(start())
+
+    expect(ringTarget(container)).toBeCloseTo(1 / 10)
+  })
+
+  it('always heads for the second that the digits will show next', async () => {
+    const { user, container } = setup()
+    setTime(0, 10)
+    await user.click(start())
+
+    tick(3000)
+
+    expect(screen.getByText('00:07')).toBeInTheDocument()
+    expect(ringTarget(container)).toBeCloseTo(4 / 10)
+  })
+
+  it('reaches the full circle during the last second, when the sound plays', async () => {
+    const { user, container } = setup()
+    setTime(0, 3)
+    await user.click(start())
+
+    tick(2000)
+    expect(screen.getByText('00:01')).toBeInTheDocument()
+    expect(ringTarget(container)).toBeCloseTo(1)
+
+    tick(1000)
+    expect(playSpy).toHaveBeenCalledTimes(1)
+    expect(ringTarget(container)).toBeCloseTo(1)
+  })
+
+  it('goes back to the digits when paused', async () => {
+    const { user, container } = setup()
+    setTime(0, 10)
+    await user.click(start())
+    tick(4000)
+
+    await user.click(screen.getByRole('button', { name: 'Pause' }))
+
+    expect(ringTarget(container)).toBeCloseTo(4 / 10)
+  })
+
+  it('goes back to empty when reset', async () => {
+    const { user, container } = setup()
+    setTime(0, 10)
+    await user.click(start())
+    tick(4000)
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+    expect(ringTarget(container)).toBeCloseTo(0)
+  })
+})
+
 describe('FocusTimer finishing', () => {
   async function runToTheEnd() {
     const view = setup()
