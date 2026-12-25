@@ -5,6 +5,7 @@ import {
   PAUSE_RESISTED_KEY,
   PAUSE_SETTINGS_KEY,
   PAUSE_STATS_KEY,
+  resolveSettings,
 } from '../../lib/pauseStorage'
 import type { Addiction, PauseSettings, PauseStats } from '../../types'
 import { AddSiteForm } from './AddSiteForm'
@@ -24,7 +25,7 @@ export function PauseWebsites({ addictions }: PauseWebsitesProps) {
   const [stats] = useChromeStorage<PauseStats>(PAUSE_STATS_KEY, {})
   const [resisted] = useChromeStorage<number>(PAUSE_RESISTED_KEY, 0)
 
-  const settings = { ...DEFAULT_PAUSE_SETTINGS, ...storedSettings }
+  const settings = resolveSettings(storedSettings)
 
   return (
     <div className="flex w-full max-w-md flex-col gap-6">

@@ -12,6 +12,7 @@ import {
   PAUSE_STATS_KEY,
   incrementResisted,
   recordVisit,
+  resolveSettings,
 } from '../lib/pauseStorage'
 import { formatTime } from '../lib/time'
 import type { AllowMessage, PauseSettings, PauseStats } from '../types'
@@ -51,7 +52,7 @@ export function FrictionPage() {
     void recordVisit(visit.host)
   }, [visit])
 
-  const settings = { ...DEFAULT_PAUSE_SETTINGS, ...storedSettings }
+  const settings = resolveSettings(storedSettings)
   const site = visit ? sites.find((entry) => entry.hostname === visit.host) : undefined
   const addiction = addictions.find((entry) => entry.id === site?.addictionId)
   const siteStats = visit ? stats[visit.host] : undefined

@@ -9,10 +9,6 @@ interface PauseSettingsCardProps {
 const SELECT_CLASS =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50'
 
-function formatWait(seconds: number) {
-  return seconds < 60 ? `${seconds} seconds` : `${seconds / 60} min`
-}
-
 export function PauseSettingsCard({ settings, onChange }: PauseSettingsCardProps) {
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
@@ -46,7 +42,7 @@ export function PauseSettingsCard({ settings, onChange }: PauseSettingsCardProps
         >
           {WAIT_OPTIONS.map((seconds) => (
             <option key={seconds} value={seconds}>
-              {formatWait(seconds)}
+              {seconds} s
             </option>
           ))}
         </select>

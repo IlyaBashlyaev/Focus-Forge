@@ -31,12 +31,12 @@ Two features are deliberately left out. A "Quick Peek" (an immediate bypass duri
 
 ### Structure
 
-The nav uses the order Focus Timer, Addictions, Useful Videos, Pause Websites (the new page comes last) and splits it into two groups of two. The first layer selects the group, the second layer selects the page inside the group.
+The nav uses the order Focus Timer, Addictions, Pause Websites, Useful Videos and splits it into two groups of two. The first layer selects the group, the second layer selects the page inside the group.
 
 | Layer 1 (group) | Layer 2 (pages) | Rationale |
 |---|---|---|
 | Focus | Focus Timer, Addictions | The practice itself: run the timer, name what you resist. |
-| Tools | Useful Videos, Pause Websites | Aids for the moment the urge hits: a restorative video, a pause before a site. |
+| Tools | Pause Websites, Useful Videos | Aids for the moment the urge hits: a pause before a site, a restorative video. |
 
 The group names are a proposal and easy to change. I chose two groups of two over three groups because a group with a single page would show a second layer with one button, which is noise. The structure is data-driven, so a fifth page later only means one more array entry.
 
@@ -48,7 +48,7 @@ Selecting a group opens the last page the user visited in that group (initially 
 
 ```ts
 // src/types/index.ts
-export type Section = 'timer' | 'addictions' | 'videos' | 'pause'
+export type Section = 'timer' | 'addictions' | 'pause' | 'videos'
 
 // src/components/Nav.tsx
 const GROUPS: { id: string; label: string; sections: { id: Section; label: string; extensionOnly?: boolean }[] }[] = [
@@ -57,8 +57,8 @@ const GROUPS: { id: string; label: string; sections: { id: Section; label: strin
     { id: 'addictions', label: 'Addictions' },
   ]},
   { id: 'tools', label: 'Tools', sections: [
-    { id: 'videos', label: 'Useful Videos' },
     { id: 'pause', label: 'Pause Websites', extensionOnly: true },
+    { id: 'videos', label: 'Useful Videos' },
   ]},
 ]
 ```
@@ -102,7 +102,7 @@ A single column, `max-w-md` like the Addictions page, with three blocks from top
 
 **Block 2, the list.** One row per site: hostname, a badge with the linked addiction (or "No addiction"), the count "today / all-time", a change-addiction control and a remove button. The list scrolls inside the page. An empty state explains the feature in one sentence and points to the input.
 
-**Block 3, pause settings.** A card with a master switch "Pause is on", the wait time as a select (15 s, 30 s, 1 min, 2 min, 5 min; default 1 min, which matches the Focus Forge idea of "one minute of doing nothing") and the bypass duration as a select (5, 10, 15, 30 min; default 10). Both write on change, no save button.
+**Block 3, pause settings.** A card with a master switch "Pause is on", the wait time as a select (5, 10, 20, 30 seconds; default 5 s) and the bypass duration as a select (1, 5, 10, 20, 30 minutes; default 10). Stored values outside these ranges are snapped to the nearest option. Both write on change, no save button.
 
 ## The friction page
 
@@ -144,7 +144,7 @@ All keys use the existing prefix `focus-forge-`. The worker needs `chrome.storag
 | Key | Area | Shape | Notes |
 |---|---|---|---|
 | `focus-forge-pause-sites` | local | `{ id, hostname, addictionId: string \| null }[]` | `hostname` normalised (lower-case, no `www.`). `addictionId` refers to an addiction `id`; if the addiction is later deleted the friction page treats the link as empty. |
-| `focus-forge-pause-settings` | local | `{ enabled: boolean, waitSeconds: number, bypassMinutes: number }` | Defaults `true`, 60, 10. |
+| `focus-forge-pause-settings` | local | `{ enabled: boolean, waitSeconds: number, bypassMinutes: number }` | Defaults `true`, 5, 10. |
 | `focus-forge-pause-stats` | local | `Record<hostname, { today, allTime, lastDate }>` | `lastDate` in `YYYY-MM-DD`, local time. Removing a site keeps its history until a reset control exists (open question). |
 | `focus-forge-pause-resisted` | local | `number` | Count of "Go back" clicks. |
 | `activeBypasses` | session | `Record<hostname, expiresAtMs>` | Cleared when the browser closes; expired entries are removed on read. |
@@ -214,4 +214,4 @@ The project has no test runner. The pure functions in `host.ts` (normalisation, 
 
 ## Limits and open questions
 
-This is a nudge, not a lock: the user can disable the extension or change the settings in the popup, and incognito windows are not covered unless the user allows the extension there. Open decisions for the owner: the group names "Focus" and "Tools"; the default wait of one minute; whether a site's history should survive its removal; whether the permission warning is acceptable; and whether the schedule belongs in the first release.
+This is a nudge, not a lock: the user can disable the extension or change the settings in the popup, and incognito windows are not covered unless the user allows the extension there. Open decisions for the owner: the group names "Focus" and "Tools"; the default wait of 5 seconds; whether a site's history should survive its removal; whether the permission warning is acceptable; and whether the schedule belongs in the first release.

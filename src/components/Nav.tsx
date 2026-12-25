@@ -27,8 +27,8 @@ const GROUPS: NavGroup[] = [
     id: 'tools',
     label: 'Tools',
     sections: [
-      { id: 'videos', label: 'Useful Videos' },
       { id: 'pause', label: 'Pause Websites', extensionOnly: true },
+      { id: 'videos', label: 'Useful Videos' },
     ],
   },
 ]

@@ -30,8 +30,8 @@ function App() {
           {section === 'addictions' && (
             <Addictions addictions={addictions} onAdd={addAddiction} onRemove={removeAddiction} />
           )}
-          {section === 'videos' && <UsefulVideos />}
           {section === 'pause' && isExtension() && <PauseWebsites addictions={addictions} />}
+          {section === 'videos' && <UsefulVideos />}
         </main>
       </div>
     </div>
