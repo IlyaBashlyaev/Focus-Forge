@@ -31,12 +31,12 @@ Two features are deliberately left out. A "Quick Peek" (an immediate bypass duri
 
 ### Structure
 
-The nav keeps the required order Focus Timer, Addictions, Pause Websites, Useful Videos and splits it into two groups of two. The first layer selects the group, the second layer selects the page inside the group.
+The nav uses the order Focus Timer, Addictions, Useful Videos, Pause Websites (the new page comes last) and splits it into two groups of two. The first layer selects the group, the second layer selects the page inside the group.
 
 | Layer 1 (group) | Layer 2 (pages) | Rationale |
 |---|---|---|
 | Focus | Focus Timer, Addictions | The practice itself: run the timer, name what you resist. |
-| Tools | Pause Websites, Useful Videos | Aids for the moment the urge hits: a pause before a site, a restorative video. |
+| Tools | Useful Videos, Pause Websites | Aids for the moment the urge hits: a restorative video, a pause before a site. |
 
 The group names are a proposal and easy to change. I chose two groups of two over three groups because a group with a single page would show a second layer with one button, which is noise. The structure is data-driven, so a fifth page later only means one more array entry.
 
@@ -48,22 +48,26 @@ Selecting a group opens the last page the user visited in that group (initially 
 
 ```ts
 // src/types/index.ts
-export type Section = 'timer' | 'addictions' | 'pause' | 'videos'
+export type Section = 'timer' | 'addictions' | 'videos' | 'pause'
 
 // src/components/Nav.tsx
-const GROUPS: { id: string; label: string; sections: { id: Section; label: string }[] }[] = [
+const GROUPS: { id: string; label: string; sections: { id: Section; label: string; extensionOnly?: boolean }[] }[] = [
   { id: 'focus', label: 'Focus', sections: [
     { id: 'timer', label: 'Focus Timer' },
     { id: 'addictions', label: 'Addictions' },
   ]},
   { id: 'tools', label: 'Tools', sections: [
-    { id: 'pause', label: 'Pause Websites' },
     { id: 'videos', label: 'Useful Videos' },
+    { id: 'pause', label: 'Pause Websites', extensionOnly: true },
   ]},
 ]
 ```
 
-`App.tsx` renders `{section === 'pause' && <PauseWebsites ... />}` between the addictions and videos branches.
+`App.tsx` renders `{section === 'pause' && <PauseWebsites ... />}` after the videos branch. Entries marked `extensionOnly` are filtered out of the nav when the app does not run as an extension (see the next subsection); the second layer is not rendered for a group that is left with a single page.
+
+### Availability: Chrome extension only
+
+`chrome.storage` and `chrome.webNavigation` exist only inside an installed extension. In a plain browser tab (`npm run dev`, `npm run preview`, or the built app served from any web address) the global `chrome` object has no `storage` property, so the page could not save or load anything, and without the service worker the pauses could never be enforced. Therefore "Pause Websites" is available only when the app runs as the Chrome extension. Detection is one small helper, `isExtension()`, which checks `typeof chrome !== 'undefined' && !!chrome.storage?.local && !!chrome.runtime?.id`. When it returns false, the nav does not list the page, `Section` cannot become `'pause'`, and `friction.html` and the worker are not part of what a plain web deployment uses. Consequence: in a normal browser tab the nav shows the group "Focus" with two pages and the group "Tools" with only "Useful Videos", so the second layer is hidden for "Tools" there. The popup inside the extension shows all four pages.
 
 ### Visual design (Tailwind v4, following the skill)
 
@@ -145,7 +149,7 @@ All keys use the existing prefix `focus-forge-`. The worker needs `chrome.storag
 | `focus-forge-pause-resisted` | local | `number` | Count of "Go back" clicks. |
 | `activeBypasses` | session | `Record<hostname, expiresAtMs>` | Cleared when the browser closes; expired entries are removed on read. |
 
-A new hook `useChromeStorage<T>(key, initial)` mirrors `useLocalStorage` but reads and writes `chrome.storage.local` and subscribes to `chrome.storage.onChanged`. When `chrome` is undefined (the plain `npm run dev` browser tab) it falls back to `localStorage`, so development without loading the extension keeps working. A hook `usePauseSites()` exposes `sites`, `addSite`, `updateSite`, `removeSite` and uses the shared normaliser `normalizeHost()` in `src/lib/host.ts`, which the worker imports as well.
+A new hook `useChromeStorage<T>(key, initial)` mirrors `useLocalStorage` but reads and writes `chrome.storage.local` and subscribes to `chrome.storage.onChanged`. There is deliberately no `localStorage` fallback: the hook is used only by the extension-only page, which is not reachable when `isExtension()` is false. Developing this page therefore means building and loading `dist/` as an unpacked extension. A hook `usePauseSites()` exposes `sites`, `addSite`, `updateSite`, `removeSite` and uses the shared normaliser `normalizeHost()` in `src/lib/host.ts`, which the worker imports as well.
 
 ## Manifest and permissions
 
@@ -187,7 +191,8 @@ Tailwind v4 is already configured in CSS (`@import 'tailwindcss'`, `@theme`), so
 | `src/components/Nav.tsx` | Two-layer nav as above. |
 | `src/App.tsx` | New branch for `pause`, reduced paddings. |
 | `src/components/PauseWebsites/` (new) | Page, site form, site row, settings card. |
-| `src/hooks/useChromeStorage.ts`, `src/hooks/usePauseSites.ts` (new) | Storage hook with dev fallback; list logic. |
+| `src/hooks/useChromeStorage.ts`, `src/hooks/usePauseSites.ts` (new) | Storage hook (no `localStorage` fallback); list logic. |
+| `src/lib/env.ts` (new) | `isExtension()`, used by the nav and `App.tsx` to hide extension-only pages. |
 | `src/lib/host.ts` (new) | `normalizeHost`, `matchSite`, shared with the worker. |
 | `src/background.ts` (new) | Service worker. |
 | `friction.html`, `src/friction/` (new) | Friction page, reusing `CircularProgress`. |
@@ -205,7 +210,7 @@ Tailwind v4 is already configured in CSS (`@import 'tailwindcss'`, `@theme`), so
 
 ## Verification
 
-The project has no test runner. The pure functions in `host.ts` (normalisation, subdomain matching, bypass expiry, local-date counters) are the part with real logic and should get unit tests if a runner (Vitest fits the Vite setup) is added. Everything else needs a manual pass in a loaded `dist/`: add `youtube.com`, open `m.youtube.com`, expect the pause; wait, continue, expect no pause for the bypass duration on all subdomains; reload after expiry, expect the pause; test "Go back" with and without history; test a list entry with a port, a `www.` entry, and a deliberately malformed entry typed into the input; restart the browser and confirm bypasses are gone; check dark mode and the 450 x 600 popup with a long list.
+The project has no test runner. The pure functions in `host.ts` (normalisation, subdomain matching, bypass expiry, local-date counters) are the part with real logic and should get unit tests if a runner (Vitest fits the Vite setup) is added. Everything else needs a manual pass in a loaded `dist/`: add `youtube.com`, open `m.youtube.com`, expect the pause; wait, continue, expect no pause for the bypass duration on all subdomains; reload after expiry, expect the pause; test "Go back" with and without history; open the app with `npm run dev` in a normal tab and confirm that "Pause Websites" is not listed and the "Tools" group shows no second layer; test a list entry with a port, a `www.` entry, and a deliberately malformed entry typed into the input; restart the browser and confirm bypasses are gone; check dark mode and the 450 x 600 popup with a long list.
 
 ## Limits and open questions
 
