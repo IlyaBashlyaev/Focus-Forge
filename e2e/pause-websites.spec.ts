@@ -302,13 +302,18 @@ test.describe('Pause Websites friction page', () => {
       extensionUrl(`friction.html?host=blocked.test&url=${encodeURIComponent('https://blocked.test/')}`),
     )
     await expect(tab.getByText('00:05')).toBeVisible()
+
+    // The countdown starts at the top. A ring that is mounted while the countdown runs
+    // used to appear one second ahead, at 1 / 5 = 0.2, and to stay there for a second.
+    expect(await ringFraction(tab)).toBeLessThan(0.08)
+
     await tab.waitForTimeout(500)
 
     // After half a second the line is at about 0.5 / 5 = 0.1. A line that waits for the
-    // first tick would still be at 0.
+    // first tick would still be at 0, and one that starts ahead would be at 0.2.
     const early = await ringFraction(tab)
     expect(early).toBeGreaterThan(0.04)
-    expect(early).toBeLessThan(0.25)
+    expect(early).toBeLessThan(0.17)
 
     // The moment "Continue" unlocks (and the sound plays), the circle is closed.
     await expect(tab.getByRole('button', { name: /Continue for/ })).toBeEnabled({ timeout: 10_000 })

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 interface CircularProgressProps {
   /** Share of the circle that is filled, from 0 to 1, as of the last full second. */
   progress: number
@@ -24,7 +26,26 @@ export function CircularProgress({
   const radius = (size - strokeWidth) / 2
   const circumference = 2 * Math.PI * radius
   const isRunning = nextProgress !== undefined
-  const clampedProgress = Math.min(1, Math.max(0, nextProgress ?? progress))
+
+  // A transition only animates a change, never the first paint. A ring that is mounted
+  // while a countdown already runs would therefore appear one second ahead, instead of
+  // at its start. So the first frames are drawn at `progress`, and only then the line
+  // is allowed to head for `nextProgress`. Two animation frames make sure that the
+  // browser has painted the start position first.
+  const [hasPainted, setHasPainted] = useState(false)
+  useEffect(() => {
+    let second = 0
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setHasPainted(true))
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      cancelAnimationFrame(second)
+    }
+  }, [])
+
+  const aim = hasPainted ? (nextProgress ?? progress) : progress
+  const clampedProgress = Math.min(1, Math.max(0, aim))
   const offset = circumference * (1 - clampedProgress)
 
   return (

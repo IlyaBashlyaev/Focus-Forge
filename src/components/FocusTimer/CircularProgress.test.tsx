@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { CircularProgress } from './CircularProgress'
 
 function circles(container: HTMLElement) {
@@ -73,10 +73,26 @@ describe('CircularProgress while a countdown runs', () => {
   const offsetOf = (container: HTMLElement) =>
     Number(circles(container).bar.getAttribute('stroke-dashoffset'))
 
-  it('aims at `nextProgress` instead of `progress`', () => {
+  it('draws the first frames at `progress`, so a mounted countdown starts at its start', () => {
+    const { container } = render(<CircularProgress progress={0} nextProgress={0.2} />)
+
+    // Without this, the line would appear 20 % filled and stay there for a second.
+    expect(offsetOf(container)).toBeCloseTo(circumference)
+  })
+
+  it('then aims at `nextProgress` instead of `progress`', async () => {
     const { container } = render(<CircularProgress progress={0.2} nextProgress={0.3} />)
 
-    expect(offsetOf(container)).toBeCloseTo(circumference * 0.7)
+    await waitFor(() => expect(offsetOf(container)).toBeCloseTo(circumference * 0.7))
+  })
+
+  it('keeps aiming at the new `nextProgress` when it changes', async () => {
+    const { container, rerender } = render(<CircularProgress progress={0} nextProgress={0.1} />)
+    await waitFor(() => expect(offsetOf(container)).toBeCloseTo(circumference * 0.9))
+
+    rerender(<CircularProgress progress={0.1} nextProgress={0.2} />)
+
+    expect(offsetOf(container)).toBeCloseTo(circumference * 0.8)
   })
 
   it('moves at constant speed for one second', () => {
@@ -92,16 +108,25 @@ describe('CircularProgress while a countdown runs', () => {
     expect(circles(container).bar).not.toHaveClass('duration-1000')
   })
 
-  it('clamps `nextProgress` to the full circle', () => {
+  it('clamps `nextProgress` to the full circle', async () => {
     const { container } = render(<CircularProgress progress={0.9} nextProgress={1.4} />)
 
-    expect(offsetOf(container)).toBeCloseTo(0)
+    await waitFor(() => expect(offsetOf(container)).toBeCloseTo(0))
   })
 
-  it('treats a `nextProgress` of 0 as running, not as missing', () => {
+  it('treats a `nextProgress` of 0 as running, not as missing', async () => {
     const { container } = render(<CircularProgress progress={0.5} nextProgress={0} />)
 
-    expect(offsetOf(container)).toBeCloseTo(circumference)
+    await waitFor(() => expect(offsetOf(container)).toBeCloseTo(circumference))
     expect(circles(container).bar).toHaveClass('duration-1000')
+  })
+
+  it('does not draw a frame that was scheduled before it was unmounted', () => {
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame')
+    const { unmount } = render(<CircularProgress progress={0} nextProgress={0.2} />)
+
+    unmount()
+
+    expect(cancel).toHaveBeenCalled()
   })
 })

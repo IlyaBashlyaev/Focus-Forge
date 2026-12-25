@@ -13,6 +13,8 @@ function setup(addictions: Addiction[] = ADDICTIONS) {
   vi.useFakeTimers()
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   const view = render(<FocusTimer addictions={addictions} />)
+  // The ring draws its first frames before it may move; let them pass.
+  act(() => void vi.advanceTimersByTime(50))
   return { user, ...view }
 }
 

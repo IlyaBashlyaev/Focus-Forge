@@ -214,8 +214,18 @@ describe('FrictionPage ring', () => {
     return 1 - Number(bar.getAttribute('stroke-dashoffset')) / circumference
   }
 
-  it('starts moving at once, toward the first second', async () => {
+  it('starts at the top, not one second ahead', async () => {
     await setup()
+
+    // The first frames are drawn at the start position (0), whatever the target is.
+    expect(screen.getByText('00:05')).toBeInTheDocument()
+    expect(ringTarget()).toBeCloseTo(0)
+  })
+
+  it('then starts moving at once, toward the first second', async () => {
+    await setup()
+
+    tick(50)
 
     expect(screen.getByText('00:05')).toBeInTheDocument()
     expect(ringTarget()).toBeCloseTo(1 / 5)
