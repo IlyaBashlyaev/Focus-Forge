@@ -30,7 +30,8 @@ As an Internet user who is bored right now, I feel the pull to watch social medi
 - **Addictions:** a simple list of the things you're trying to resist (social media, video games, YouTube, etc.), stored in your browser's local storage. Add new entries at any time; they immediately become available in the Focus Timer dropdown.
 - **Useful Videos:** a curated list of Non-Sleep Deep Rest (NSDR) videos parsed from `json/videos.json`. Clicking an item expands an accordion with an embedded YouTube player so you can start a genuinely restorative break instead of a doom-scroll.
 - **Light / dark theme:** a toggle in the header switches between light and dark mode; the choice is persisted in local storage and respected on reload.
-- **Single-page layout:** all three sections (Focus Timer, Addictions, Useful Videos) live on one page and are switched via a tab-style nav bar, with no routing library involved.
+- **Pause Websites (extension only):** a list of websites that Focus Forge pauses. Opening a listed website (or any of its subdomains) shows a friction page first: a circular countdown, the addiction the site feeds, and two actions, "Go back" or "Continue for N minutes" once the countdown ends. The wait time, the bypass duration and a master switch are configurable. This page exists only in the Chrome extension, because it needs `chrome.storage` and a background service worker.
+- **Single-page layout:** all sections live on one page and are switched via a two-layered nav bar (groups "Focus" and "Tools", then the pages inside the group), with no routing library involved.
 
 ---
 
@@ -39,7 +40,8 @@ As an Internet user who is bored right now, I feel the pull to watch social medi
 - [React 19](https://react.dev/) with [TypeScript](https://www.typescriptlang.org/)
 - [Vite](https://vite.dev/) as the build tool and dev server
 - [Tailwind CSS](https://tailwindcss.com/) (v4, via `@tailwindcss/vite`) for styling, with blue as the primary accent color
-- Browser `localStorage` for persisting the theme and the addictions list - no backend is required
+- Browser `localStorage` for persisting the theme and the addictions list, and `chrome.storage` (extension only) for the paused websites - no backend is required
+- [Inter](https://rsms.me/inter/) as the default font, self-hosted via `@fontsource-variable/inter`
 
 ---
 
@@ -50,16 +52,23 @@ src/
   components/
     FocusTimer/          # circular progress ring + timer controls
     Addictions/          # addictions list + add form
-    Videos/              # useful videos accordion
-    Nav.tsx              # section switcher (Focus Timer / Addictions / Useful Videos)
+    UsefulVideos/        # useful videos accordion
+    PauseWebsites/       # paused websites list, add form and settings (extension only)
+    Nav.tsx              # two-layered section switcher
     ThemeToggle.tsx      # light/dark switch
+  friction/              # friction page (friction.html) shown before a paused website
   hooks/
     useLocalStorage.ts   # generic localStorage-backed state
+    useChromeStorage.ts  # chrome.storage.local-backed state (extension only)
     useTheme.ts          # persisted theme + <html class="dark"> toggling
     useAddictions.ts     # persisted addictions list with add/remove
+    usePauseSites.ts     # paused websites list with add/change/remove
+  lib/                   # hostname matching, storage helpers, extension detection
   types/                 # shared TypeScript types
+  background.ts          # service worker that redirects paused websites to the friction page
   App.tsx
   main.tsx
+friction.html            # entry of the friction page
 json/
   videos.json            # source list of NSDR videos (also served from public/json)
 public/
@@ -105,5 +114,7 @@ As a bonus, you can install Focus Forge as an extension in Google Chrome so that
 3. Enable **Developer mode** using the toggle in the top-right corner.
 4. Click **Load unpacked** and select the generated `dist/` folder.
 5. Pin the Focus Forge icon to the toolbar for one-click access to the timer.
+
+The extension asks for the permissions `storage` (to keep the paused websites), `webNavigation` (to notice that you are opening a paused website) and `activeTab` (for the "Add current site" button). Chrome shows the `webNavigation` permission as "Read your browsing history" when you install it. The URLs are only compared with your list on your device and are never stored or sent anywhere.
 
 Whenever you make changes to the app, rerun `npm run build` and click the refresh icon on the extension's card in `chrome://extensions` to pick up the new version.
