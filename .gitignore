@@ -9,7 +9,6 @@ lerna-debug.log*
 
 .ai
 *.local
-data
 dist
 dist-ssr
 node_modules

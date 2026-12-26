@@ -28,5 +28,8 @@ export function useAddictions() {
     setAddictions((current) => current.filter((addiction) => addiction.id !== id))
   }
 
-  return { addictions, addAddiction, removeAddiction }
+  /** Replace the whole list, for example with the merged list of an import. */
+  const replaceAddictions = (next: Addiction[]) => setAddictions(next)
+
+  return { addictions, addAddiction, removeAddiction, replaceAddictions }
 }

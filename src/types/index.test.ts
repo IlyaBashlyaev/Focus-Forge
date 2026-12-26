@@ -15,8 +15,8 @@ import type {
 // `types/index.ts` has no runtime code. These checks run at type level: `tsc -b` fails
 // if a type changes shape, and `vitest` runs them as ordinary (empty) tests.
 describe('types', () => {
-  it('lists the four pages of the app', () => {
-    expectTypeOf<Section>().toEqualTypeOf<'timer' | 'addictions' | 'pause' | 'videos'>()
+  it('lists the five pages of the app', () => {
+    expectTypeOf<Section>().toEqualTypeOf<'timer' | 'addictions' | 'pause' | 'videos' | 'data'>()
   })
 
   it('has two themes', () => {

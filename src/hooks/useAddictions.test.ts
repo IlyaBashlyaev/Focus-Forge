@@ -58,6 +58,16 @@ describe('useAddictions', () => {
     expect(window.localStorage.getItem(KEY)).toBe('[]')
   })
 
+  it('replaces the whole list and stores it', () => {
+    const { result } = renderHook(() => useAddictions())
+    const next = [{ id: 'x', name: 'Snacking' }]
+
+    act(() => result.current.replaceAddictions(next))
+
+    expect(result.current.addictions).toEqual(next)
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual(next)
+  })
+
   it('loads previously stored addictions', () => {
     window.localStorage.setItem(KEY, JSON.stringify([{ id: 'x', name: 'Snacking' }]))
     const { result } = renderHook(() => useAddictions())

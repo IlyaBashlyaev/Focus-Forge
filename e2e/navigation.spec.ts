@@ -19,6 +19,7 @@ test.describe('Popup shell and navigation', () => {
     await expect(page.getByRole('tablist', { name: 'Groups' }).getByRole('tab')).toHaveText([
       'Focus',
       'Tools',
+      'Data',
     ])
     await expect(page.getByRole('tablist', { name: 'Focus' }).getByRole('tab')).toHaveText([
       'Focus Timer',

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { isExtension } from '../lib/env'
 import type { Section } from '../types'
 
@@ -12,6 +12,9 @@ interface NavGroup {
   id: string
   label: string
   sections: NavSection[]
+  extensionOnly?: boolean
+  /** The second layer shows the buttons "Export" and "Import" instead of page tabs. */
+  actions?: boolean
 }
 
 const GROUPS: NavGroup[] = [
@@ -31,23 +34,39 @@ const GROUPS: NavGroup[] = [
       { id: 'videos', label: 'Useful Videos' },
     ],
   },
+  {
+    id: 'data',
+    label: 'Data',
+    extensionOnly: true,
+    actions: true,
+    sections: [{ id: 'data', label: 'Data' }],
+  },
 ]
 
 const IN_EXTENSION = isExtension()
 
-// Pages that need the extension are not listed in a plain browser tab.
-const VISIBLE_GROUPS = GROUPS.map((group) => ({
-  ...group,
-  sections: group.sections.filter((section) => !section.extensionOnly || IN_EXTENSION),
-})).filter((group) => group.sections.length > 0)
+// Pages and groups that need the extension are not listed in a plain browser tab.
+const VISIBLE_GROUPS = GROUPS.filter((group) => !group.extensionOnly || IN_EXTENSION)
+  .map((group) => ({
+    ...group,
+    sections: group.sections.filter((section) => !section.extensionOnly || IN_EXTENSION),
+  }))
+  .filter((group) => group.sections.length > 0)
+
+const PILL_CLASS = 'rounded-full px-3 py-1.5 text-sm font-medium transition'
 
 interface NavProps {
   active: Section
   onChange: (section: Section) => void
+  /** Called by the button "Export" of the group "Data". */
+  onExport?: () => void
+  /** Called with the file that the user chose with the button "Import" of the group "Data". */
+  onImport?: (file: File) => void
 }
 
-export function Nav({ active, onChange }: NavProps) {
+export function Nav({ active, onChange, onExport, onImport }: NavProps) {
   const [lastInGroup, setLastInGroup] = useState<Record<string, Section>>({})
+  const fileInput = useRef<HTMLInputElement>(null)
 
   const activeGroup =
     VISIBLE_GROUPS.find((group) => group.sections.some((section) => section.id === active)) ??
@@ -86,7 +105,43 @@ export function Nav({ active, onChange }: NavProps) {
         })}
       </div>
 
-      {activeGroup.sections.length > 1 && (
+      {activeGroup.actions && (
+        <div
+          role="toolbar"
+          aria-label={activeGroup.label}
+          className="flex gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-800"
+        >
+          <button
+            type="button"
+            onClick={onExport}
+            className={`${PILL_CLASS} text-slate-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-700`}
+          >
+            Export
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            className={`${PILL_CLASS} text-slate-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-700`}
+          >
+            Import
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".csv,text/csv"
+            aria-label="CSV file to import"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              // Reset the field, so that the same file can be chosen again.
+              event.target.value = ''
+              if (file) onImport?.(file)
+            }}
+          />
+        </div>
+      )}
+
+      {!activeGroup.actions && activeGroup.sections.length > 1 && (
         <div
           role="tablist"
           aria-label={activeGroup.label}
@@ -99,7 +154,7 @@ export function Nav({ active, onChange }: NavProps) {
               role="tab"
               aria-selected={active === section.id}
               onClick={() => select(activeGroup.id, section.id)}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+              className={`${PILL_CLASS} ${
                 active === section.id
                   ? 'bg-blue-600 text-white shadow'
                   : 'text-slate-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-700'

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import type { Section } from './types'
 import { useTheme } from './hooks/useTheme'
 import { useAddictions } from './hooks/useAddictions'
+import { useDataTransfer } from './hooks/useDataTransfer'
 import { Nav } from './components/Nav'
+import { DataPage } from './components/DataPage/DataPage'
 import { ThemeToggle } from './components/ThemeToggle'
 import { FocusTimer } from './components/FocusTimer/FocusTimer'
 import { Addictions } from './components/Addictions/Addictions'
@@ -13,7 +15,8 @@ import { isExtension } from './lib/env'
 function App() {
   const [section, setSection] = useState<Section>('timer')
   const { theme, toggleTheme } = useTheme()
-  const { addictions, addAddiction, removeAddiction } = useAddictions()
+  const { addictions, addAddiction, removeAddiction, replaceAddictions } = useAddictions()
+  const { message, exportCsv, importFile } = useDataTransfer(addictions, replaceAddictions)
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-50">
@@ -23,7 +26,7 @@ function App() {
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </header>
 
-        <Nav active={section} onChange={setSection} />
+        <Nav active={section} onChange={setSection} onExport={exportCsv} onImport={importFile} />
 
         <main className="flex w-full flex-1 flex-col items-center">
           {section === 'timer' && <FocusTimer addictions={addictions} />}
@@ -32,6 +35,7 @@ function App() {
           )}
           {section === 'pause' && isExtension() && <PauseWebsites addictions={addictions} />}
           {section === 'videos' && <UsefulVideos />}
+          {section === 'data' && isExtension() && <DataPage message={message} />}
         </main>
       </div>
     </div>
