@@ -119,6 +119,55 @@ describe('usePauseSites', () => {
     expect(mock.chrome.storage.local.data[PAUSE_SITES_KEY]).toHaveLength(1)
   })
 
+  it('moves a site to another place and stores the new order in `chrome.storage.local`', async () => {
+    const { result } = await setup()
+    act(() => void result.current.addSite('a.com', null))
+    act(() => void result.current.addSite('b.com', null))
+    act(() => void result.current.addSite('c.com', null))
+
+    act(() => result.current.moveSite(0, 2))
+
+    const hostnames = (list: { hostname: string }[]) => list.map((site) => site.hostname)
+    expect(hostnames(result.current.sites)).toEqual(['b.com', 'c.com', 'a.com'])
+    expect(hostnames(mock.chrome.storage.local.data[PAUSE_SITES_KEY] as { hostname: string }[])).toEqual([
+      'b.com',
+      'c.com',
+      'a.com',
+    ])
+  })
+
+  it('keeps the ids and the addictions of the moved sites', async () => {
+    const { result } = await setup()
+    act(() => void result.current.addSite('a.com', 'games'))
+    act(() => void result.current.addSite('b.com', null))
+    const before = [...result.current.sites]
+
+    act(() => result.current.moveSite(1, 0))
+
+    expect(result.current.sites).toEqual([before[1], before[0]])
+  })
+
+  it('keeps the order when it is loaded again', async () => {
+    mock.chrome.storage.local.data[PAUSE_SITES_KEY] = [
+      { id: '2', hostname: 'b.com', addictionId: null },
+      { id: '1', hostname: 'a.com', addictionId: null },
+    ]
+
+    const { result } = await setup()
+
+    expect(result.current.sites.map((site) => site.hostname)).toEqual(['b.com', 'a.com'])
+  })
+
+  it('ignores a move that is out of range', async () => {
+    const { result } = await setup()
+    act(() => void result.current.addSite('a.com', null))
+    act(() => void result.current.addSite('b.com', null))
+
+    act(() => result.current.moveSite(0, 9))
+
+    expect(result.current.sites.map((site) => site.hostname)).toEqual(['a.com', 'b.com'])
+  })
+
   it('loads sites that were stored earlier', async () => {
     mock.chrome.storage.local.data[PAUSE_SITES_KEY] = [
       { id: '1', hostname: 'reddit.com', addictionId: null },

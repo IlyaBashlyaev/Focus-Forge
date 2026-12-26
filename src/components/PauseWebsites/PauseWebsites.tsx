@@ -1,5 +1,6 @@
 import { useChromeStorage } from '../../hooks/useChromeStorage'
 import { usePauseSites } from '../../hooks/usePauseSites'
+import { useSortable } from '../../hooks/useSortable'
 import {
   DEFAULT_PAUSE_SETTINGS,
   PAUSE_RESISTED_KEY,
@@ -17,7 +18,8 @@ interface PauseWebsitesProps {
 }
 
 export function PauseWebsites({ addictions }: PauseWebsitesProps) {
-  const { sites, ready, addSite, changeAddiction, removeSite } = usePauseSites()
+  const { sites, ready, addSite, changeAddiction, removeSite, moveSite } = usePauseSites()
+  const sortable = useSortable(moveSite)
   const [storedSettings, setSettings] = useChromeStorage<PauseSettings>(
     PAUSE_SETTINGS_KEY,
     DEFAULT_PAUSE_SETTINGS,
@@ -32,12 +34,15 @@ export function PauseWebsites({ addictions }: PauseWebsitesProps) {
       <AddSiteForm addictions={addictions} disabled={!ready} onAdd={addSite} />
 
       <ul className="flex flex-col gap-2">
-        {sites.map((site) => (
+        {sites.map((site, index) => (
           <SiteRow
             key={site.id}
             site={site}
             addictions={addictions}
             stats={stats[site.hostname]}
+            sortable={sortable}
+            index={index}
+            count={sites.length}
             onChangeAddiction={changeAddiction}
             onRemove={removeSite}
           />

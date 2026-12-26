@@ -1,14 +1,19 @@
 import { useState } from 'react'
+import { useSortable } from '../../hooks/useSortable'
 import type { Addiction } from '../../types'
+import { SortableItem } from '../SortableItem'
 
 interface AddictionsProps {
   addictions: Addiction[]
   onAdd: (name: string) => void
   onRemove: (id: string) => void
+  /** Move the addiction at index `from` to index `to`. */
+  onMove: (from: number, to: number) => void
 }
 
-export function Addictions({ addictions, onAdd, onRemove }: AddictionsProps) {
+export function Addictions({ addictions, onAdd, onRemove, onMove }: AddictionsProps) {
   const [name, setName] = useState('')
+  const sortable = useSortable(onMove)
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -36,21 +41,26 @@ export function Addictions({ addictions, onAdd, onRemove }: AddictionsProps) {
       </form>
 
       <ul className="flex flex-col gap-2">
-        {addictions.map((addiction) => (
-          <li
+        {addictions.map((addiction, index) => (
+          <SortableItem
             key={addiction.id}
-            className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-2 dark:border-slate-700 dark:bg-slate-800"
+            sortable={sortable}
+            index={index}
+            count={addictions.length}
+            label={addiction.name}
+            actions={
+              <button
+                type="button"
+                onClick={() => onRemove(addiction.id)}
+                aria-label={`Remove ${addiction.name}`}
+                className="text-slate-400 transition hover:text-red-500"
+              >
+                &times;
+              </button>
+            }
           >
-            <span className="text-slate-800 dark:text-slate-100">{addiction.name}</span>
-            <button
-              type="button"
-              onClick={() => onRemove(addiction.id)}
-              aria-label={`Remove ${addiction.name}`}
-              className="text-slate-400 transition hover:text-red-500"
-            >
-              &times;
-            </button>
-          </li>
+            <span className="truncate text-slate-800 dark:text-slate-100">{addiction.name}</span>
+          </SortableItem>
         ))}
         {addictions.length === 0 && (
           <li className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-400 dark:border-slate-600">

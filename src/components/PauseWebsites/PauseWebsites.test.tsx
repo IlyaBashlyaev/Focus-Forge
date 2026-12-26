@@ -116,6 +116,56 @@ describe('PauseWebsites list', () => {
   })
 })
 
+describe('PauseWebsites order', () => {
+  const rows = () => screen.getAllByRole('listitem').map((row) => row.textContent)
+
+  beforeEach(() => {
+    mock.chrome.storage.local.data[PAUSE_SITES_KEY] = [
+      { id: '1', hostname: 'a.com', addictionId: null },
+      { id: '2', hostname: 'b.com', addictionId: null },
+      { id: '3', hostname: 'c.com', addictionId: null },
+    ]
+  })
+
+  it('lists the websites in the stored order', async () => {
+    await setup()
+
+    await screen.findByText('a.com')
+    expect(rows().map((text) => text?.slice(0, 5))).toEqual(['a.com', 'b.com', 'c.com'])
+  })
+
+  it('moves a website with its handle and stores the new order', async () => {
+    await setup()
+    await screen.findByText('a.com')
+
+    screen.getByRole('button', { name: 'Reorder a.com' }).focus()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+
+    await waitFor(() =>
+      expect((stored(PAUSE_SITES_KEY) as { hostname: string }[]).map((site) => site.hostname)).toEqual([
+        'b.com',
+        'c.com',
+        'a.com',
+      ]),
+    )
+    expect(rows().map((text) => text?.slice(0, 5))).toEqual(['b.com', 'c.com', 'a.com'])
+  })
+
+  it('follows an order that another page has stored', async () => {
+    await setup()
+    await screen.findByText('a.com')
+
+    await mock.chrome.storage.local.set({
+      [PAUSE_SITES_KEY]: [
+        { id: '3', hostname: 'c.com', addictionId: null },
+        { id: '1', hostname: 'a.com', addictionId: null },
+      ],
+    })
+
+    await waitFor(() => expect(rows().map((text) => text?.slice(0, 5))).toEqual(['c.com', 'a.com']))
+  })
+})
+
 describe('PauseWebsites settings', () => {
   it('shows the defaults: on, 5 s and 10 min', async () => {
     await setup()

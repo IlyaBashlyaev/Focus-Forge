@@ -27,7 +27,7 @@ As an Internet user who is bored right now, I feel the pull to watch social medi
 ## Features
 
 - **Focus Timer:** a circular, clockwise progress ring (styled after TickTick) with a digital clock face in the center. Set the focus duration in minutes and seconds, pick the addiction you're resisting from a dropdown, and start, pause, or reset the countdown.
-- **Addictions:** a simple list of the things you're trying to resist (social media, video games, YouTube, etc.), stored in your browser's local storage. Add new entries at any time; they immediately become available in the Focus Timer dropdown.
+- **Addictions:** a simple list of the things you're trying to resist (social media, video games, YouTube, etc.), stored in your browser's local storage. Add new entries at any time; they immediately become available in the Focus Timer dropdown. Put them in your own order by dragging a row by its grip handle, or with the handle focused and the arrow keys up and down. The order is saved in the same place and is also used in the dropdowns.
 - **Pause Websites (Chrome extension only):** a list of websites that Focus Forge pauses. Opening one of them first shows a friction page with a circular countdown, so you decide on purpose whether to go on. See [Pause Websites](#pause-websites-chrome-extension-only) below.
 - **Useful Videos:** a curated list of Non-Sleep Deep Rest (NSDR) sessions parsed from `json/videos.json`. Clicking an item expands an accordion with an embedded Spotify player so you can start a genuinely restorative break instead of a doom-scroll. The player is only loaded after you switch on the consent toggle, which is off by default (see "Privacy" below).
 - **Data (Chrome extension only):** the third tab "Data" has the buttons "Export" and "Import". Export saves your paused websites and addictions as one CSV file, import adds the content of such a file. See [Data export and import](#data-export-and-import-chrome-extension-only) below.
@@ -44,7 +44,7 @@ The page "Pause Websites" is the part of Focus Forge that meets the urge at the 
 
 1. Open the extension popup, choose **Tools**, then **Pause Websites**.
 2. Type a website, for example `youtube.com`, or click **Add current site**. A scheme, `www.`, port, path and query are removed, so `https://www.YouTube.com/watch?v=1` becomes `youtube.com`. The entry also covers all subdomains, such as `m.youtube.com`.
-3. Optionally choose the addiction the website feeds (the list comes from the page "Addictions"). You can change it later in the list.
+3. Optionally choose the addiction the website feeds (the list comes from the page "Addictions"). You can change it later in the list. Order the list by dragging a row by its grip handle, or with the handle focused and the arrow keys up and down; the order is saved in `chrome.storage.local` together with the list.
 4. Open the website. Instead of the page you see the friction page: the hostname, the linked addiction, and a circular countdown. **Go back** is always available. **Continue for N minutes** unlocks when the countdown ends.
 5. After you continue, the website and its subdomains open without a pause for the chosen time. When the time is over, or when you restart the browser, the pause comes back.
 
@@ -72,7 +72,7 @@ Pause Websites is a nudge, not a lock. You can switch it off, or disable the ext
 
 The tab "Data" is placed right of "Focus" and "Tools". Like "Pause Websites", it only appears in the installed extension, because the paused websites exist only there.
 
-**Export** downloads `focus-forge-data-YYYY-MM-DD.csv` with exactly two columns, `domain` and `addiction`. Each paused website is one row, with the name of its addiction (empty if it has none). After them, every addiction without a website gets a row with an empty `domain`:
+**Export** downloads `focus-forge-data-YYYY-MM-DD.csv` with exactly two columns, `domain` and `addiction`. Each paused website is one row, with the name of its addiction (empty if it has none). After them, every addiction without a website gets a row with an empty `domain`. Both lists are written in the order that you chose on their pages, and an import adds new entries at the end:
 
 ```csv
 domain,addiction

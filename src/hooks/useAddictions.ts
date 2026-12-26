@@ -1,3 +1,4 @@
+import { moveItem } from '../lib/reorder'
 import { useLocalStorage } from './useLocalStorage'
 import type { Addiction } from '../types'
 
@@ -31,5 +32,10 @@ export function useAddictions() {
   /** Replace the whole list, for example with the merged list of an import. */
   const replaceAddictions = (next: Addiction[]) => setAddictions(next)
 
-  return { addictions, addAddiction, removeAddiction, replaceAddictions }
+  /** Move the addiction at `from` to the place `to`. The order is the order of the stored list. */
+  const moveAddiction = (from: number, to: number) => {
+    setAddictions((current) => moveItem(current, from, to))
+  }
+
+  return { addictions, addAddiction, removeAddiction, replaceAddictions, moveAddiction }
 }

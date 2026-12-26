@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { createDataTransfer } from '../../test/sortable'
 import { Addictions } from './Addictions'
 
 const ADDICTIONS = [
@@ -11,8 +12,9 @@ const ADDICTIONS = [
 function setup(addictions = ADDICTIONS) {
   const onAdd = vi.fn()
   const onRemove = vi.fn()
-  render(<Addictions addictions={addictions} onAdd={onAdd} onRemove={onRemove} />)
-  return { onAdd, onRemove }
+  const onMove = vi.fn()
+  render(<Addictions addictions={addictions} onAdd={onAdd} onRemove={onRemove} onMove={onMove} />)
+  return { onAdd, onRemove, onMove }
 }
 
 describe('Addictions', () => {
@@ -59,6 +61,34 @@ describe('Addictions', () => {
     await userEvent.type(screen.getByPlaceholderText('e.g. Doomscrolling'), 'Snacking{Enter}')
 
     expect(onAdd).toHaveBeenCalledWith('Snacking')
+  })
+
+  it('gives each row a handle that is named after the addiction', () => {
+    setup()
+
+    expect(screen.getByRole('button', { name: 'Reorder Social Media' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reorder Video Games' })).toBeInTheDocument()
+  })
+
+  it('calls `onMove` when a row is moved with the keyboard', async () => {
+    const { onMove } = setup()
+
+    screen.getByRole('button', { name: 'Reorder Social Media' }).focus()
+    await userEvent.keyboard('{ArrowDown}')
+
+    expect(onMove).toHaveBeenCalledWith(0, 1)
+  })
+
+  it('calls `onMove` when a row is dropped on another one', () => {
+    const { onMove } = setup()
+    const [first, second] = screen.getAllByRole('listitem')
+
+    const dataTransfer = createDataTransfer()
+    fireEvent.dragStart(first, { dataTransfer })
+    fireEvent.dragOver(second, { dataTransfer })
+    fireEvent.drop(second, { dataTransfer })
+
+    expect(onMove).toHaveBeenCalledWith(0, 1)
   })
 
   it('calls `onRemove` with the id of the clicked row', async () => {

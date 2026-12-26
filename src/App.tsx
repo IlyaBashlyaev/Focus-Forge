@@ -15,7 +15,8 @@ import { isExtension } from './lib/env'
 function App() {
   const [section, setSection] = useState<Section>('timer')
   const { theme, toggleTheme } = useTheme()
-  const { addictions, addAddiction, removeAddiction, replaceAddictions } = useAddictions()
+  const { addictions, addAddiction, removeAddiction, replaceAddictions, moveAddiction } =
+    useAddictions()
   const { message, exportCsv, importFile } = useDataTransfer(addictions, replaceAddictions)
 
   return (
@@ -31,7 +32,12 @@ function App() {
         <main className="flex w-full flex-1 flex-col items-center">
           {section === 'timer' && <FocusTimer addictions={addictions} />}
           {section === 'addictions' && (
-            <Addictions addictions={addictions} onAdd={addAddiction} onRemove={removeAddiction} />
+            <Addictions
+              addictions={addictions}
+              onAdd={addAddiction}
+              onRemove={removeAddiction}
+              onMove={moveAddiction}
+            />
           )}
           {section === 'pause' && isExtension() && <PauseWebsites addictions={addictions} />}
           {section === 'videos' && <UsefulVideos />}
