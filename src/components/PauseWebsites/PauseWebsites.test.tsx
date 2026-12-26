@@ -46,6 +46,54 @@ describe('PauseWebsites empty state', () => {
   })
 })
 
+describe('PauseWebsites count', () => {
+  it('shows "0 websites" for an empty list once the storage has loaded', async () => {
+    await setup()
+
+    expect(screen.getByText('0 websites')).toBeInTheDocument()
+  })
+
+  it('shows nothing before the storage has loaded, so that it never flashes "0 websites"', () => {
+    render(<PauseWebsites addictions={ADDICTIONS} />)
+
+    expect(screen.queryByText(/\d+ websites?$/)).not.toBeInTheDocument()
+  })
+
+  it('uses the singular for one website and counts the stored ones', async () => {
+    mock.chrome.storage.local.data[PAUSE_SITES_KEY] = [
+      { id: '1', hostname: 'a.com', addictionId: null },
+    ]
+    await setup()
+    expect(await screen.findByText('1 website')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Website' }), 'b.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(await screen.findByText('2 websites')).toBeInTheDocument()
+  })
+
+  it('goes down when a website is removed', async () => {
+    mock.chrome.storage.local.data[PAUSE_SITES_KEY] = [
+      { id: '1', hostname: 'a.com', addictionId: null },
+      { id: '2', hostname: 'b.com', addictionId: null },
+    ]
+    await setup()
+    expect(await screen.findByText('2 websites')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove a.com' }))
+
+    expect(screen.getByText('1 website')).toBeInTheDocument()
+  })
+
+  it('is above the list and announced politely', async () => {
+    await setup()
+
+    const count = screen.getByText('0 websites')
+    expect(count).toHaveAttribute('aria-live', 'polite')
+    expect(count.compareDocumentPosition(screen.getByRole('list')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe('PauseWebsites list', () => {
   it('adds a website, stores it and hides the hint', async () => {
     await setup()

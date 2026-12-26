@@ -21,8 +21,8 @@ Two features are deliberately left out. A "Quick Peek" (an immediate bypass duri
 | Aspect | Today | Consequence for the feature |
 |---|---|---|
 | Runtime | Manifest V3 extension, no background script, no permissions | A service worker, a manifest `background` entry and permissions must be added. |
-| Surface | Toolbar popup, a 450 x 600 px fixed `<iframe>` of `index.html` (`public/popup.html`), scrollbar hidden, `overflow: hidden` | The new page and the nav must fit 450 px width; long lists must scroll inside the page, not the document. |
-| Navigation | One pill row with three buttons, `Section = 'timer' \| 'addictions' \| 'videos'` | Four items no longer fit comfortably in one row at 450 px, hence the two layers. |
+| Surface | Toolbar popup, a 400 x 600 px fixed `<iframe>` of `index.html` (`public/popup.html`), scrollbar hidden, `overflow: hidden` | The new page and the nav must fit 400 px width; long lists must scroll inside the page, not the document. |
+| Navigation | One pill row with three buttons, `Section = 'timer' \| 'addictions' \| 'videos'` | Four items no longer fit comfortably in one row at 400 px, hence the two layers. |
 | Storage | `window.localStorage` via `useLocalStorage` | A service worker has no `localStorage`. Data the worker needs must be in `chrome.storage.local`. |
 | Build | Single Vite entry (`index.html`), `dist/` is loaded unpacked | A second HTML entry (friction page) and a worker entry with a stable file name are required. |
 | Styling | Tailwind v4 via `@tailwindcss/vite`, `@theme` in `src/index.css`, `dark:` variant on the `.dark` class, `gap-*` for spacing | New UI follows the same conventions (see the Tailwind section). |
@@ -210,7 +210,7 @@ Tailwind v4 is already configured in CSS (`@import 'tailwindcss'`, `@theme`), so
 
 ## Verification
 
-The project has no test runner. The pure functions in `host.ts` (normalisation, subdomain matching, bypass expiry, local-date counters) are the part with real logic and should get unit tests if a runner (Vitest fits the Vite setup) is added. Everything else needs a manual pass in a loaded `dist/`: add `youtube.com`, open `m.youtube.com`, expect the pause; wait, continue, expect no pause for the bypass duration on all subdomains; reload after expiry, expect the pause; test "Go back" with and without history; open the app with `npm run dev` in a normal tab and confirm that "Pause Websites" is not listed and the "Tools" group shows no second layer; test a list entry with a port, a `www.` entry, and a deliberately malformed entry typed into the input; restart the browser and confirm bypasses are gone; check dark mode and the 450 x 600 popup with a long list.
+The project has no test runner. The pure functions in `host.ts` (normalisation, subdomain matching, bypass expiry, local-date counters) are the part with real logic and should get unit tests if a runner (Vitest fits the Vite setup) is added. Everything else needs a manual pass in a loaded `dist/`: add `youtube.com`, open `m.youtube.com`, expect the pause; wait, continue, expect no pause for the bypass duration on all subdomains; reload after expiry, expect the pause; test "Go back" with and without history; open the app with `npm run dev` in a normal tab and confirm that "Pause Websites" is not listed and the "Tools" group shows no second layer; test a list entry with a port, a `www.` entry, and a deliberately malformed entry typed into the input; restart the browser and confirm bypasses are gone; check dark mode and the 400 x 600 popup with a long list.
 
 ## Limits and open questions
 

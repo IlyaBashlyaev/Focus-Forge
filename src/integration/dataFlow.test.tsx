@@ -68,6 +68,26 @@ describe('import', () => {
     )
   })
 
+  it('raises the numbers above the lists', async () => {
+    await renderApp()
+    await userEvent.click(screen.getByRole('tab', { name: 'Focus' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Addictions' }))
+    expect(screen.getByText('2 addictions')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Data' }))
+    await userEvent.upload(
+      screen.getByLabelText('CSV file to import'),
+      csvFile('domain,addiction\na.com,One\nb.com,Two\nc.com,\n'),
+    )
+    await screen.findByRole('status')
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Focus' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Addictions' }))
+    expect(screen.getByText('4 addictions')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Tools' }))
+    expect(await screen.findByText('3 websites')).toBeInTheDocument()
+  })
+
   it('adds to the lists that exist and does not change the existing websites', async () => {
     mock.chrome.storage.local.data[PAUSE_SITES_KEY] = [
       { id: 'old', hostname: 'youtube.com', addictionId: null },

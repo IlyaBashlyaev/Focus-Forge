@@ -40,34 +40,40 @@ export function Addictions({ addictions, onAdd, onRemove, onMove }: AddictionsPr
         </button>
       </form>
 
-      <ul className="flex flex-col gap-2">
-        {addictions.map((addiction, index) => (
-          <SortableItem
-            key={addiction.id}
-            sortable={sortable}
-            index={index}
-            count={addictions.length}
-            label={addiction.name}
-            actions={
-              <button
-                type="button"
-                onClick={() => onRemove(addiction.id)}
-                aria-label={`Remove ${addiction.name}`}
-                className="text-slate-400 transition hover:text-red-500"
-              >
-                &times;
-              </button>
-            }
-          >
-            <span className="truncate text-slate-800 dark:text-slate-100">{addiction.name}</span>
-          </SortableItem>
-        ))}
-        {addictions.length === 0 && (
-          <li className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-400 dark:border-slate-600">
-            No addictions tracked yet.
-          </li>
-        )}
-      </ul>
+      <div className="flex flex-col gap-2">
+        <p aria-live="polite" className="text-sm font-medium text-slate-500 dark:text-slate-400">
+          {addictions.length} {addictions.length === 1 ? 'addiction' : 'addictions'}
+        </p>
+
+        <ul className="flex flex-col gap-2">
+          {addictions.map((addiction, index) => (
+            <SortableItem
+              key={addiction.id}
+              sortable={sortable}
+              index={index}
+              count={addictions.length}
+              label={addiction.name}
+              actions={
+                <button
+                  type="button"
+                  onClick={() => onRemove(addiction.id)}
+                  aria-label={`Remove ${addiction.name}`}
+                  className="text-slate-400 transition hover:text-red-500"
+                >
+                  &times;
+                </button>
+              }
+            >
+              <span className="truncate text-slate-800 dark:text-slate-100">{addiction.name}</span>
+            </SortableItem>
+          ))}
+          {addictions.length === 0 && (
+            <li className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-400 dark:border-slate-600">
+              No addictions tracked yet.
+            </li>
+          )}
+        </ul>
+      </div>
     </div>
   )
 }

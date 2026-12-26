@@ -26,6 +26,31 @@ describe('Addictions', () => {
     expect(screen.queryByText('No addictions tracked yet.')).not.toBeInTheDocument()
   })
 
+  it('shows the number of addictions above the list', () => {
+    setup()
+
+    const count = screen.getByText('2 addictions')
+    const list = screen.getByRole('list')
+    expect(count.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('uses the singular for one addiction and the plural for none', () => {
+    const { unmount } = render(
+      <Addictions addictions={ADDICTIONS.slice(0, 1)} onAdd={vi.fn()} onRemove={vi.fn()} onMove={vi.fn()} />,
+    )
+    expect(screen.getByText('1 addiction')).toBeInTheDocument()
+    unmount()
+
+    setup([])
+    expect(screen.getByText('0 addictions')).toBeInTheDocument()
+  })
+
+  it('announces a changed number politely', () => {
+    setup()
+
+    expect(screen.getByText('2 addictions')).toHaveAttribute('aria-live', 'polite')
+  })
+
   it('shows a hint when the list is empty', () => {
     setup([])
 

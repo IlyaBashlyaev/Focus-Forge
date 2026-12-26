@@ -15,9 +15,8 @@ export function DataPage({ message }: DataPageProps) {
         </p>
         <p>
           The file has exactly two columns, <code>domain</code> and <code>addiction</code>. An
-          addiction without a website has an empty <code>domain</code>. Websites are cleaned up as
-          in "Pause Websites", so <code>https://www.youtube.com/watch</code> becomes{' '}
-          <code>youtube.com</code>.
+          addiction without a website has an empty <code>domain</code>. Websites are cleaned up,
+          so <code>https://www.youtube.com/watch</code> becomes{' '} <code>youtube.com</code>.
         </p>
       </section>
 

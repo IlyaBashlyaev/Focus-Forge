@@ -85,7 +85,7 @@ wikipedia.org,
 
 - The first row must name exactly the two columns `domain` and `addiction`, in any letter case and in any order. A file with another or a third column, or a row with more than two values, is refused and nothing is changed. The file must be smaller than 1 MB.
 - The addictions are imported first. Each name is imported once, whatever its letter case, and a name that exists already is kept as it is.
-- Then the websites. Each value is cleaned up as in "Pause Websites", so `https://www.YouTube.com/watch?v=1` becomes `youtube.com`, and the website is linked to the addiction of its row. A value that is not a website (for example `localhost` or an IP address), a website that is in the list already, and a subdomain of a listed website are skipped and counted in the message on the page.
+- Then the websites. Each value is cleaned up, so `https://www.YouTube.com/watch?v=1` becomes `youtube.com`, and the website is linked to the addiction of its row. A value that is not a website (for example `localhost` or an IP address), a website that is in the list already, and a subdomain of a listed website are skipped and counted in the message on the page.
 
 The file is created and read on your device only. The extension needs no extra permission for it.
 
