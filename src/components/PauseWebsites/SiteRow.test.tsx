@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { Sortable } from '../../hooks/useSortable'
 import { localDateKey } from '../../lib/host'
+import { createSortable } from '../../test/sortable'
 import type { Addiction, PauseSite, SiteStats } from '../../types'
 import { SiteRow } from './SiteRow'
 
@@ -12,22 +14,26 @@ const ADDICTIONS: Addiction[] = [
 const SITE: PauseSite = { id: 's1', hostname: 'youtube.com', addictionId: 'social-media' }
 
 function setup(
-  props: { site?: PauseSite; stats?: SiteStats; addictions?: Addiction[] } = {},
+  props: { site?: PauseSite; stats?: SiteStats; addictions?: Addiction[]; sortable?: Sortable } = {},
 ) {
   const onChangeAddiction = vi.fn()
   const onRemove = vi.fn()
+  const sortable = props.sortable ?? createSortable()
   render(
     <ul>
       <SiteRow
         site={props.site ?? SITE}
         addictions={props.addictions ?? ADDICTIONS}
         stats={props.stats}
+        sortable={sortable}
+        index={1}
+        count={3}
         onChangeAddiction={onChangeAddiction}
         onRemove={onRemove}
       />
     </ul>,
   )
-  return { onChangeAddiction, onRemove }
+  return { onChangeAddiction, onRemove, sortable }
 }
 
 const select = () => screen.getByRole('combobox', { name: 'Addiction for youtube.com' })
@@ -87,6 +93,25 @@ describe('SiteRow addiction', () => {
     await userEvent.selectOptions(select(), '')
 
     expect(onChangeAddiction).toHaveBeenCalledWith('s1', null)
+  })
+})
+
+describe('SiteRow ordering', () => {
+  it('has a handle named after the website', () => {
+    setup()
+
+    expect(screen.getByRole('button', { name: 'Reorder youtube.com' })).toBeInTheDocument()
+  })
+
+  it('moves one place up and down from the position `index` of `count` rows', async () => {
+    const { sortable } = setup()
+
+    screen.getByRole('button', { name: 'Reorder youtube.com' }).focus()
+    await userEvent.keyboard('{ArrowUp}')
+    await userEvent.keyboard('{ArrowDown}')
+
+    expect(sortable.move).toHaveBeenNthCalledWith(1, 1, 0)
+    expect(sortable.move).toHaveBeenNthCalledWith(2, 1, 2)
   })
 })
 

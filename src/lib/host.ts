@@ -62,3 +62,9 @@ export function localDateKey(date = new Date()): string {
   const day = String(date.getDate()).padStart(2, '0')
   return `${date.getFullYear()}-${month}-${day}`
 }
+
+/** `HHMMSS` in local time (not UTC), on a 24 hour clock. */
+export function localTimeKey(date = new Date()): string {
+  const part = (value: number) => String(value).padStart(2, '0')
+  return `${part(date.getHours())}${part(date.getMinutes())}${part(date.getSeconds())}`
+}

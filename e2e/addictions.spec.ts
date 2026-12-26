@@ -10,6 +10,30 @@ test.describe('Addictions', () => {
     await expect(page.getByText('Video Games')).toBeVisible()
   })
 
+  test('shows the number of addictions above the list and keeps it up to date', async ({
+    openApp,
+  }) => {
+    const page = await openApp()
+    await page.getByRole('tab', { name: 'Addictions' }).click()
+    await expect(page.getByText('2 addictions')).toBeVisible()
+
+    await page.getByPlaceholder('e.g. Doomscrolling').fill('Doomscrolling')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(page.getByText('3 addictions')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Remove Social Media' }).click()
+    await page.getByRole('button', { name: 'Remove Video Games' }).click()
+    await expect(page.getByText('1 addiction', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Remove Doomscrolling' }).click()
+    await expect(page.getByText('0 addictions')).toBeVisible()
+
+    // The number comes first, then the list.
+    const countBox = await page.getByText('0 addictions').boundingBox()
+    const hintBox = await page.getByText('No addictions tracked yet.').boundingBox()
+    expect(countBox!.y).toBeLessThan(hintBox!.y)
+  })
+
   test('adds an addiction with the button and with Enter', async ({ openApp }) => {
     const page = await openApp()
     await page.getByRole('tab', { name: 'Addictions' }).click()

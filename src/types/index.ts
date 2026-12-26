@@ -1,4 +1,4 @@
-export type Section = 'timer' | 'addictions' | 'pause' | 'videos'
+export type Section = 'timer' | 'addictions' | 'pause' | 'videos' | 'data'
 
 export type Theme = 'light' | 'dark'
 

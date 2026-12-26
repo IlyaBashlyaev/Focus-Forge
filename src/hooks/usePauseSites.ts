@@ -1,5 +1,6 @@
 import { isSameOrSubdomain, normalizeHost } from '../lib/host'
 import { PAUSE_SITES_KEY } from '../lib/pauseStorage'
+import { moveItem } from '../lib/reorder'
 import type { PauseSite } from '../types'
 import { useChromeStorage } from './useChromeStorage'
 
@@ -39,5 +40,10 @@ export function usePauseSites() {
     setSites((current) => current.filter((site) => site.id !== id))
   }
 
-  return { sites, ready, addSite, changeAddiction, removeSite }
+  /** Move the website at `from` to the place `to`. The order is the order of the stored list. */
+  const moveSite = (from: number, to: number) => {
+    setSites((current) => moveItem(current, from, to))
+  }
+
+  return { sites, ready, addSite, changeAddiction, removeSite, moveSite }
 }

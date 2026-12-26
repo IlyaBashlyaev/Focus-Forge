@@ -85,6 +85,27 @@ test.describe('Pause Websites page', () => {
     await expect(page.getByText('blocked.test', { exact: true })).toBeVisible()
   })
 
+  test('shows the number of websites above the list and keeps it up to date', async ({
+    openApp,
+  }) => {
+    const page = await openApp()
+    await openPauseWebsites(page)
+    await expect(page.getByText('0 websites')).toBeVisible()
+
+    await addSite(page, 'blocked.test')
+    await expect(page.getByText('1 website', { exact: true })).toBeVisible()
+
+    await addSite(page, 'calm.test')
+    await expect(page.getByText('2 websites')).toBeVisible()
+
+    await page.reload()
+    await openPauseWebsites(page)
+    await expect(page.getByText('2 websites')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Remove blocked.test' }).click()
+    await expect(page.getByText('1 website', { exact: true })).toBeVisible()
+  })
+
   test('rejects invalid input, duplicates and covered subdomains', async ({ openApp }) => {
     const page = await openApp()
     await openPauseWebsites(page)

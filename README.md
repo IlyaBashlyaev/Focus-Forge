@@ -27,11 +27,12 @@ As an Internet user who is bored right now, I feel the pull to watch social medi
 ## Features
 
 - **Focus Timer:** a circular, clockwise progress ring (styled after TickTick) with a digital clock face in the center. Set the focus duration in minutes and seconds, pick the addiction you're resisting from a dropdown, and start, pause, or reset the countdown.
-- **Addictions:** a simple list of the things you're trying to resist (social media, video games, YouTube, etc.), stored in your browser's local storage. Add new entries at any time; they immediately become available in the Focus Timer dropdown.
+- **Addictions:** a simple list of the things you're trying to resist (social media, video games, YouTube, etc.), stored in your browser's local storage. Add new entries at any time; they immediately become available in the Focus Timer dropdown. Put them in your own order by dragging a row by its grip handle, or with the handle focused and the arrow keys up and down. The order is saved in the same place and is also used in the dropdowns.
 - **Pause Websites (Chrome extension only):** a list of websites that Focus Forge pauses. Opening one of them first shows a friction page with a circular countdown, so you decide on purpose whether to go on. See [Pause Websites](#pause-websites-chrome-extension-only) below.
 - **Useful Videos:** a curated list of Non-Sleep Deep Rest (NSDR) sessions parsed from `json/videos.json`. Clicking an item expands an accordion with an embedded Spotify player so you can start a genuinely restorative break instead of a doom-scroll. The player is only loaded after you switch on the consent toggle, which is off by default (see "Privacy" below).
+- **Data (Chrome extension only):** the third tab "Data" has the buttons "Export" and "Import". Export saves your paused websites and addictions as one CSV file, import adds the content of such a file. See [Data export and import](#data-export-and-import-chrome-extension-only) below.
 - **Light / dark theme:** a toggle in the header switches between light and dark mode; the choice is persisted in local storage and respected on reload.
-- **Single-page layout:** all sections live on one page and are switched via a two-layered nav bar (groups "Focus" and "Tools", then the pages inside the group), with no routing library involved.
+- **Single-page layout:** all sections live on one page and are switched via a two-layered nav bar (groups "Focus", "Tools" and, in the extension, "Data", then the pages or buttons inside the group), with no routing library involved.
 
 ---
 
@@ -43,7 +44,7 @@ The page "Pause Websites" is the part of Focus Forge that meets the urge at the 
 
 1. Open the extension popup, choose **Tools**, then **Pause Websites**.
 2. Type a website, for example `youtube.com`, or click **Add current site**. A scheme, `www.`, port, path and query are removed, so `https://www.YouTube.com/watch?v=1` becomes `youtube.com`. The entry also covers all subdomains, such as `m.youtube.com`.
-3. Optionally choose the addiction the website feeds (the list comes from the page "Addictions"). You can change it later in the list.
+3. Optionally choose the addiction the website feeds (the list comes from the page "Addictions"). You can change it later in the list. Order the list by dragging a row by its grip handle, or with the handle focused and the arrow keys up and down; the order is saved in `chrome.storage.local` together with the list.
 4. Open the website. Instead of the page you see the friction page: the hostname, the linked addiction, and a circular countdown. **Go back** is always available. **Continue for N minutes** unlocks when the countdown ends.
 5. After you continue, the website and its subdomains open without a pause for the chosen time. When the time is over, or when you restart the browser, the pause comes back.
 
@@ -64,6 +65,29 @@ The paused websites, the settings and the counters are stored in `chrome.storage
 ### Limits
 
 Pause Websites is a nudge, not a lock. You can switch it off, or disable the extension, at any time. Incognito windows are not covered unless you allow the extension there. After you rebuild the project, reload the extension in `chrome://extensions`, otherwise Chrome keeps the old version and the page may be missing. The full design is described in [`docs/concept/friction-page-concept.md`](docs/concept/friction-page-concept.md).
+
+---
+
+## Data export and import (Chrome extension only)
+
+The tab "Data" is placed right of "Focus" and "Tools". Like "Pause Websites", it only appears in the installed extension, because the paused websites exist only there.
+
+**Export** downloads `focus-forge-data-YYYY-MM-DD-HHMMSS.csv` (local date and time, so every export has its own name) with exactly two columns, `domain` and `addiction`. Each paused website is one row, with the name of its addiction (empty if it has none). After them, every addiction without a website gets a row with an empty `domain`. Both lists are written in the order that you chose on their pages, and an import adds new entries at the end:
+
+```csv
+domain,addiction
+youtube.com,Social Media
+wikipedia.org,
+,Video Games
+```
+
+**Import** reads a CSV file of the same shape and adds it to what you have; nothing is removed or overwritten.
+
+- The first row must name exactly the two columns `domain` and `addiction`, in any letter case and in any order. A file with another or a third column, or a row with more than two values, is refused and nothing is changed. The file must be smaller than 1 MB.
+- The addictions are imported first. Each name is imported once, whatever its letter case, and a name that exists already is kept as it is.
+- Then the websites. Each value is cleaned up, so `https://www.YouTube.com/watch?v=1` becomes `youtube.com`, and the website is linked to the addiction of its row. A value that is not a website (for example `localhost` or an IP address), a website that is in the list already, and a subdomain of a listed website are skipped and counted in the message on the page.
+
+The file is created and read on your device only. The extension needs no extra permission for it.
 
 ---
 

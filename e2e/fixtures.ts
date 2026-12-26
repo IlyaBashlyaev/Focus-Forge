@@ -11,7 +11,7 @@ interface Fixtures {
   extensionId: string
   /** `chrome-extension://<id>/<path>` */
   extensionUrl: (relativePath: string) => string
-  /** The popup content (`index.html`) in a tab with the popup size of 450x600. */
+  /** The popup content (`index.html`) in a tab with the popup size of 400x600. */
   openApp: () => Promise<Page>
 }
 
@@ -48,7 +48,7 @@ export const test = base.extend<Fixtures>({
   openApp: async ({ context, extensionUrl }, use) => {
     await use(async () => {
       const page = await context.newPage()
-      await page.setViewportSize({ width: 450, height: 600 })
+      await page.setViewportSize({ width: 400, height: 600 })
       await page.goto(extensionUrl('index.html'))
       return page
     })

@@ -78,6 +78,65 @@ describe('App in a plain browser tab', () => {
   })
 })
 
+describe('App group "Data"', () => {
+  it('is not offered in a plain browser tab', async () => {
+    await renderApp(false)
+
+    expect(screen.queryByRole('tab', { name: 'Data' })).not.toBeInTheDocument()
+  })
+
+  it('opens the page "Data" with the buttons "Export" and "Import" inside the extension', async () => {
+    await renderApp(true)
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Data' }))
+
+    expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Import' })).toBeInTheDocument()
+    expect(screen.getByText(/adds the content of such a file/)).toBeInTheDocument()
+    expect(screen.queryByText('01:00')).not.toBeInTheDocument()
+  })
+
+  it('shows the result of an import on the page', async () => {
+    await renderApp(true)
+    await userEvent.click(screen.getByRole('tab', { name: 'Data' }))
+
+    await userEvent.upload(
+      screen.getByLabelText('CSV file to import'),
+      new File(['domain,addiction\nhttps://youtube.com/,Doomscrolling\n'], 'x.csv', {
+        type: 'text/csv',
+      }),
+    )
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Imported 1 addiction and 1 website.')
+  })
+
+  it('shows the imported addiction on the other pages', async () => {
+    await renderApp(true)
+    await userEvent.click(screen.getByRole('tab', { name: 'Data' }))
+    await userEvent.upload(
+      screen.getByLabelText('CSV file to import'),
+      new File(['domain,addiction\n,Doomscrolling\n'], 'x.csv', { type: 'text/csv' }),
+    )
+    await screen.findByRole('status')
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Focus' }))
+
+    expect(screen.getByRole('option', { name: 'Doomscrolling' })).toBeInTheDocument()
+  })
+
+  it('shows an error on the page for a file with wrong columns', async () => {
+    await renderApp(true)
+    await userEvent.click(screen.getByRole('tab', { name: 'Data' }))
+
+    await userEvent.upload(
+      screen.getByLabelText('CSV file to import'),
+      new File(['site,addiction\na.com,x\n'], 'x.csv', { type: 'text/csv' }),
+    )
+
+    expect(await screen.findByRole('status')).toHaveTextContent('exactly the two columns')
+  })
+})
+
 describe('App inside the extension', () => {
   it('shows "Pause Websites" before "Useful Videos"', async () => {
     await renderApp(true)
