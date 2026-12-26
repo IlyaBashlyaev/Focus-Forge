@@ -34,7 +34,7 @@ describe('useDataTransfer export', () => {
   })
 
   it('downloads the websites with their addictions, then the addictions without a website', async () => {
-    vi.setSystemTime(new Date(2026, 11, 26, 12))
+    vi.setSystemTime(new Date(2026, 11, 26, 9, 5, 7))
     mock.chrome.storage.local.data[PAUSE_SITES_KEY] = [
       { id: '1', hostname: 'youtube.com', addictionId: 'social' },
     ]
@@ -43,13 +43,31 @@ describe('useDataTransfer export', () => {
     await act(() => result.current.exportCsv())
 
     expect(downloadFile).toHaveBeenCalledWith(
-      'focus-forge-data-2026-12-26.csv',
+      'focus-forge-data-2026-12-26-090507.csv',
       'domain,addiction\r\nyoutube.com,Social Media\r\n,Video Games\r\n',
     )
     expect(result.current.message).toEqual({
       kind: 'success',
-      text: 'Exported 2 rows to focus-forge-data-2026-12-26.csv.',
+      text: 'Exported 2 rows to focus-forge-data-2026-12-26-090507.csv.',
     })
+  })
+
+  it('names the file with the local date and time on a 24 hour clock', async () => {
+    vi.setSystemTime(new Date(2026, 0, 2, 23, 59, 58))
+    const { result } = setup()
+
+    await act(() => result.current.exportCsv())
+
+    expect(downloadFile.mock.calls[0][0]).toBe('focus-forge-data-2026-01-02-235958.csv')
+  })
+
+  it('does not mix two days when the export runs at midnight', async () => {
+    vi.setSystemTime(new Date(2026, 0, 2, 0, 0, 0))
+    const { result } = setup()
+
+    await act(() => result.current.exportCsv())
+
+    expect(downloadFile.mock.calls[0][0]).toBe('focus-forge-data-2026-01-02-000000.csv')
   })
 
   it('uses the singular for one row', async () => {

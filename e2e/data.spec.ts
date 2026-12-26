@@ -88,7 +88,7 @@ test.describe('Data export', () => {
 
     const { filename, text } = await exportCsv(page)
 
-    expect(filename).toMatch(/^focus-forge-data-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(filename).toMatch(/^focus-forge-data-\d{4}-\d{2}-\d{2}-\d{6}\.csv$/)
     // The file starts with a byte order mark, so that spreadsheets read it as UTF-8.
     expect(text.replace(/^\uFEFF/, '')).toBe(
       [

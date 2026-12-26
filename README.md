@@ -72,7 +72,7 @@ Pause Websites is a nudge, not a lock. You can switch it off, or disable the ext
 
 The tab "Data" is placed right of "Focus" and "Tools". Like "Pause Websites", it only appears in the installed extension, because the paused websites exist only there.
 
-**Export** downloads `focus-forge-data-YYYY-MM-DD.csv` with exactly two columns, `domain` and `addiction`. Each paused website is one row, with the name of its addiction (empty if it has none). After them, every addiction without a website gets a row with an empty `domain`. Both lists are written in the order that you chose on their pages, and an import adds new entries at the end:
+**Export** downloads `focus-forge-data-YYYY-MM-DD-HHMMSS.csv` (local date and time, so every export has its own name) with exactly two columns, `domain` and `addiction`. Each paused website is one row, with the name of its addiction (empty if it has none). After them, every addiction without a website gets a row with an empty `domain`. Both lists are written in the order that you chose on their pages, and an import adds new entries at the end:
 
 ```csv
 domain,addiction

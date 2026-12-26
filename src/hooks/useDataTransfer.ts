@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MAX_IMPORT_BYTES, buildExportRows, describeImport, parseImportCsv, planImport } from '../lib/dataTransfer'
 import { toCsv } from '../lib/csv'
 import { downloadTextFile } from '../lib/download'
-import { localDateKey } from '../lib/host'
+import { localDateKey, localTimeKey } from '../lib/host'
 import { PAUSE_SITES_KEY, readSites } from '../lib/pauseStorage'
 import type { Addiction } from '../types'
 
@@ -30,7 +30,9 @@ export function useDataTransfer(
         return
       }
 
-      const filename = `focus-forge-data-${localDateKey()}.csv`
+      // One `Date` for both parts, so that a midnight in between cannot mix two days.
+      const now = new Date()
+      const filename = `focus-forge-data-${localDateKey(now)}-${localTimeKey(now)}.csv`
       downloadTextFile(filename, toCsv(rows))
       const count = rows.length - 1
       setMessage({ kind: 'success', text: `Exported ${count} ${count === 1 ? 'row' : 'rows'} to ${filename}.` })

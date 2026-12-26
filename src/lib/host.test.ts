@@ -4,6 +4,7 @@ import {
   isBypassActive,
   isSameOrSubdomain,
   localDateKey,
+  localTimeKey,
   matchSite,
   normalizeHost,
 } from './host'
@@ -101,6 +102,31 @@ describe('isBypassActive', () => {
   it('uses the current time by default', () => {
     expect(isBypassActive({ 'a.com': Date.now() + 60_000 }, 'a.com')).toBe(true)
     expect(isBypassActive({ 'a.com': Date.now() - 1 }, 'a.com')).toBe(false)
+  })
+})
+
+describe('localTimeKey', () => {
+  it('formats hours, minutes and seconds with zero padding', () => {
+    expect(localTimeKey(new Date(2026, 0, 5, 9, 5, 7))).toBe('090507')
+    expect(localTimeKey(new Date(2026, 0, 5, 0, 0, 0))).toBe('000000')
+  })
+
+  it('uses a 24 hour clock', () => {
+    expect(localTimeKey(new Date(2026, 0, 5, 13, 45, 30))).toBe('134530')
+    expect(localTimeKey(new Date(2026, 0, 5, 23, 59, 59))).toBe('235959')
+  })
+
+  it('uses local time, not UTC', () => {
+    const date = new Date(2026, 5, 30, 18, 30, 15)
+
+    expect(localTimeKey(date)).toBe('183015')
+    expect(localTimeKey(date)).not.toBe(
+      `${date.getUTCHours()}${date.getUTCMinutes()}${date.getUTCSeconds()}`.padStart(6, '0'),
+    )
+  })
+
+  it('defaults to now', () => {
+    expect(localTimeKey()).toMatch(/^\d{6}$/)
   })
 })
 

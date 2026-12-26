@@ -119,7 +119,7 @@ describe('export', () => {
 
     await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(1))
     const [filename, csv] = downloadFile.mock.calls[0] as [string, string]
-    expect(filename).toMatch(/^focus-forge-data-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(filename).toMatch(/^focus-forge-data-\d{4}-\d{2}-\d{2}-\d{6}\.csv$/)
     expect(csv).toBe(
       'domain,addiction\r\nyoutube.com,Social Media\r\nwikipedia.org,\r\n,Video Games\r\n',
     )
